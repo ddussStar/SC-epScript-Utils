@@ -1,0 +1,55 @@
+import SkillEngine as sk;
+import skillLoader as skData;
+
+// 테스트 맵 준비물:
+// 1. 로케이션 3개 배치: "skillLoc"(1x1), "skillLoc2"(1x1), "testZone"(중앙 테스트 구역)
+// 2. SkillEngine.eps 상단의 MAP_W, MAP_H, ENEMY_PLAYER(기본 P8) 확인
+// 3. 실행 후 4초마다 4개 프리셋 스킬이 순서대로 testZone에 시전됩니다!
+
+var timer = 0;
+var demoIdx = 0;
+const heroAtk = 100;
+const s = StringBuffer(1024);
+
+function spawnDummyEnemies() {
+    // 테스트용 샌드백 저글링/히드라 소환 (P8)
+    CreateUnit(12, "Zerg Hydralisk", "testZone", P8);
+}
+
+function onPluginStart() {
+    // 샌드백 적군 체력을 넉넉하게 500으로 설정
+    TrgUnit("Zerg Hydralisk").maxHp = 500 * 256;
+    spawnDummyEnemies();
+}
+
+function afterTriggerExec() {
+    // [필수] 매 프레임 1회 스킬 엔진 갱신
+    sk.update();
+
+    // 4초(96프레임)마다 skills.json에 들어있는 스킬을 돌아가며 자동 테스트 시전
+    timer += 1;
+    if (timer >= 96) {
+        timer = 0;
+
+        // testZone 좌상단 좌표 읽기 (getlocTL은 x, y 2개 반환)
+        // testZone이 넓으면 중앙 근처(+64, +64)로 보정하거나 1x1 로케이션을 쓰세요
+        const lx, ly = getlocTL($L("testZone"));
+        const cx = lx + 64;
+        const cy = ly + 64;
+
+        // 적이 너무 적으면 보충
+        if (Bring(P8, AtMost, 3, "Zerg Hydralisk", "Anywhere")) {
+            spawnDummyEnemies();
+        }
+
+        sk.castAt(P1, cx, cy, demoIdx, heroAtk);
+
+        const oldcp = getcurpl();
+        setcurpl(P1);
+        s.print("\x1E[스킬 시전] \x04", ptr2s(skData.SKILL_NAME[demoIdx]));
+        setcurpl(oldcp);
+
+        demoIdx += 1;
+        if (demoIdx >= skData.SKILL_COUNT) demoIdx = 0;
+    }
+}

@@ -1,0 +1,441 @@
+{
+  "version": 1,
+  "skills": [
+    {
+      "id": "METEOR",
+      "name": "메테오 2단 폭발",
+      "cooldown": 120,
+      "nodes": [
+        {
+          "frame": 0,
+          "dx": 0,
+          "dy": 0,
+          "radius": 96,
+          "dmgPct": 0,
+          "vfxMode": 3,
+          "vfxUnit": "Scanner Sweep",
+          "ccType": 0,
+          "ccVal": 0,
+          "sound": 5
+        },
+        {
+          "frame": 20,
+          "dx": 0,
+          "dy": 0,
+          "radius": 96,
+          "dmgPct": 250,
+          "vfxMode": 1,
+          "vfxUnit": "Nuclear Missile",
+          "ccType": 1,
+          "ccVal": 32,
+          "sound": 1
+        },
+        {
+          "frame": 30,
+          "dx": 85,
+          "dy": 0,
+          "radius": 52,
+          "dmgPct": 120,
+          "vfxMode": 1,
+          "vfxUnit": "Terran Battlecruiser",
+          "ccType": 3,
+          "ccVal": 48,
+          "sound": 2
+        },
+        {
+          "frame": 30,
+          "dx": -85,
+          "dy": 0,
+          "radius": 52,
+          "dmgPct": 120,
+          "vfxMode": 1,
+          "vfxUnit": "Terran Battlecruiser",
+          "ccType": 3,
+          "ccVal": 48,
+          "sound": 0
+        },
+        {
+          "frame": 30,
+          "dx": 0,
+          "dy": 85,
+          "radius": 52,
+          "dmgPct": 120,
+          "vfxMode": 1,
+          "vfxUnit": "Terran Battlecruiser",
+          "ccType": 3,
+          "ccVal": 48,
+          "sound": 0
+        },
+        {
+          "frame": 30,
+          "dx": 0,
+          "dy": -85,
+          "radius": 52,
+          "dmgPct": 120,
+          "vfxMode": 1,
+          "vfxUnit": "Terran Battlecruiser",
+          "ccType": 3,
+          "ccVal": 48,
+          "sound": 0
+        },
+        {
+          "frame": 36,
+          "dx": 60,
+          "dy": 60,
+          "radius": 44,
+          "dmgPct": 100,
+          "vfxMode": 1,
+          "vfxUnit": "Zerg Scourge",
+          "ccType": 0,
+          "ccVal": 0,
+          "sound": 3
+        },
+        {
+          "frame": 36,
+          "dx": -60,
+          "dy": 60,
+          "radius": 44,
+          "dmgPct": 100,
+          "vfxMode": 1,
+          "vfxUnit": "Zerg Scourge",
+          "ccType": 0,
+          "ccVal": 0,
+          "sound": 0
+        },
+        {
+          "frame": 36,
+          "dx": 60,
+          "dy": -60,
+          "radius": 44,
+          "dmgPct": 100,
+          "vfxMode": 1,
+          "vfxUnit": "Zerg Scourge",
+          "ccType": 0,
+          "ccVal": 0,
+          "sound": 0
+        },
+        {
+          "frame": 36,
+          "dx": -60,
+          "dy": -60,
+          "radius": 44,
+          "dmgPct": 100,
+          "vfxMode": 1,
+          "vfxUnit": "Zerg Scourge",
+          "ccType": 0,
+          "ccVal": 0,
+          "sound": 0
+        }
+      ]
+    },
+    {
+      "id": "SPIRAL_NOVA",
+      "name": "환상 나선 파동",
+      "cooldown": 96,
+      "nodes": [
+        {
+          "frame": 0,
+          "dx": 45,
+          "dy": 0,
+          "radius": 42,
+          "dmgPct": 80,
+          "vfxMode": 2,
+          "vfxUnit": "Protoss Corsair",
+          "ccType": 2,
+          "ccVal": 48,
+          "sound": 6
+        },
+        {
+          "frame": 4,
+          "dx": 46,
+          "dy": 46,
+          "radius": 42,
+          "dmgPct": 80,
+          "vfxMode": 2,
+          "vfxUnit": "Protoss Corsair",
+          "ccType": 2,
+          "ccVal": 48,
+          "sound": 0
+        },
+        {
+          "frame": 8,
+          "dx": 0,
+          "dy": 85,
+          "radius": 42,
+          "dmgPct": 90,
+          "vfxMode": 2,
+          "vfxUnit": "Protoss Corsair",
+          "ccType": 2,
+          "ccVal": 48,
+          "sound": 6
+        },
+        {
+          "frame": 12,
+          "dx": -74,
+          "dy": 74,
+          "radius": 42,
+          "dmgPct": 90,
+          "vfxMode": 2,
+          "vfxUnit": "Protoss Corsair",
+          "ccType": 2,
+          "ccVal": 48,
+          "sound": 0
+        },
+        {
+          "frame": 16,
+          "dx": -125,
+          "dy": 0,
+          "radius": 46,
+          "dmgPct": 100,
+          "vfxMode": 1,
+          "vfxUnit": "Protoss Archon",
+          "ccType": 1,
+          "ccVal": 24,
+          "sound": 4
+        },
+        {
+          "frame": 20,
+          "dx": -102,
+          "dy": -102,
+          "radius": 46,
+          "dmgPct": 100,
+          "vfxMode": 1,
+          "vfxUnit": "Protoss Archon",
+          "ccType": 1,
+          "ccVal": 24,
+          "sound": 0
+        },
+        {
+          "frame": 24,
+          "dx": 0,
+          "dy": -160,
+          "radius": 50,
+          "dmgPct": 120,
+          "vfxMode": 1,
+          "vfxUnit": "Protoss Archon",
+          "ccType": 1,
+          "ccVal": 24,
+          "sound": 4
+        },
+        {
+          "frame": 28,
+          "dx": 124,
+          "dy": -124,
+          "radius": 50,
+          "dmgPct": 120,
+          "vfxMode": 1,
+          "vfxUnit": "Protoss Archon",
+          "ccType": 1,
+          "ccVal": 24,
+          "sound": 0
+        }
+      ]
+    },
+    {
+      "id": "SWORD_WAVE",
+      "name": "검기 전방 파동",
+      "cooldown": 48,
+      "nodes": [
+        {
+          "frame": 0,
+          "dx": 48,
+          "dy": 0,
+          "radius": 44,
+          "dmgPct": 110,
+          "vfxMode": 2,
+          "vfxUnit": "Protoss Observer",
+          "ccType": 3,
+          "ccVal": 32,
+          "sound": 6
+        },
+        {
+          "frame": 4,
+          "dx": 104,
+          "dy": 0,
+          "radius": 48,
+          "dmgPct": 120,
+          "vfxMode": 1,
+          "vfxUnit": "Protoss Scarab",
+          "ccType": 3,
+          "ccVal": 32,
+          "sound": 3
+        },
+        {
+          "frame": 8,
+          "dx": 160,
+          "dy": 0,
+          "radius": 52,
+          "dmgPct": 140,
+          "vfxMode": 1,
+          "vfxUnit": "Protoss Scarab",
+          "ccType": 3,
+          "ccVal": 40,
+          "sound": 3
+        },
+        {
+          "frame": 12,
+          "dx": 216,
+          "dy": 0,
+          "radius": 64,
+          "dmgPct": 180,
+          "vfxMode": 1,
+          "vfxUnit": "Protoss Carrier",
+          "ccType": 1,
+          "ccVal": 24,
+          "sound": 2
+        }
+      ]
+    },
+    {
+      "id": "BOSS_CROSS",
+      "name": "보스 십자→X자 장판",
+      "cooldown": 144,
+      "nodes": [
+        {
+          "frame": 0,
+          "dx": 80,
+          "dy": 0,
+          "radius": 46,
+          "dmgPct": 0,
+          "vfxMode": 3,
+          "vfxUnit": "Scanner Sweep",
+          "ccType": 0,
+          "ccVal": 0,
+          "sound": 5
+        },
+        {
+          "frame": 0,
+          "dx": -80,
+          "dy": 0,
+          "radius": 46,
+          "dmgPct": 0,
+          "vfxMode": 3,
+          "vfxUnit": "Scanner Sweep",
+          "ccType": 0,
+          "ccVal": 0,
+          "sound": 0
+        },
+        {
+          "frame": 0,
+          "dx": 0,
+          "dy": 80,
+          "radius": 46,
+          "dmgPct": 0,
+          "vfxMode": 3,
+          "vfxUnit": "Scanner Sweep",
+          "ccType": 0,
+          "ccVal": 0,
+          "sound": 0
+        },
+        {
+          "frame": 0,
+          "dx": 0,
+          "dy": -80,
+          "radius": 46,
+          "dmgPct": 0,
+          "vfxMode": 3,
+          "vfxUnit": "Scanner Sweep",
+          "ccType": 0,
+          "ccVal": 0,
+          "sound": 0
+        },
+        {
+          "frame": 24,
+          "dx": 80,
+          "dy": 0,
+          "radius": 54,
+          "dmgPct": 220,
+          "vfxMode": 1,
+          "vfxUnit": "Protoss Dark Archon",
+          "ccType": 1,
+          "ccVal": 32,
+          "sound": 1
+        },
+        {
+          "frame": 24,
+          "dx": -80,
+          "dy": 0,
+          "radius": 54,
+          "dmgPct": 220,
+          "vfxMode": 1,
+          "vfxUnit": "Protoss Dark Archon",
+          "ccType": 1,
+          "ccVal": 32,
+          "sound": 0
+        },
+        {
+          "frame": 24,
+          "dx": 0,
+          "dy": 80,
+          "radius": 54,
+          "dmgPct": 220,
+          "vfxMode": 1,
+          "vfxUnit": "Protoss Dark Archon",
+          "ccType": 1,
+          "ccVal": 32,
+          "sound": 0
+        },
+        {
+          "frame": 24,
+          "dx": 0,
+          "dy": -80,
+          "radius": 54,
+          "dmgPct": 220,
+          "vfxMode": 1,
+          "vfxUnit": "Protoss Dark Archon",
+          "ccType": 1,
+          "ccVal": 32,
+          "sound": 0
+        },
+        {
+          "frame": 42,
+          "dx": 85,
+          "dy": 85,
+          "radius": 54,
+          "dmgPct": 240,
+          "vfxMode": 1,
+          "vfxUnit": "Terran Wraith",
+          "ccType": 3,
+          "ccVal": 56,
+          "sound": 2
+        },
+        {
+          "frame": 42,
+          "dx": -85,
+          "dy": 85,
+          "radius": 54,
+          "dmgPct": 240,
+          "vfxMode": 1,
+          "vfxUnit": "Terran Wraith",
+          "ccType": 3,
+          "ccVal": 56,
+          "sound": 0
+        },
+        {
+          "frame": 42,
+          "dx": 85,
+          "dy": -85,
+          "radius": 54,
+          "dmgPct": 240,
+          "vfxMode": 1,
+          "vfxUnit": "Terran Wraith",
+          "ccType": 3,
+          "ccVal": 56,
+          "sound": 0
+        },
+        {
+          "frame": 42,
+          "dx": -85,
+          "dy": -85,
+          "radius": 54,
+          "dmgPct": 240,
+          "vfxMode": 1,
+          "vfxUnit": "Terran Wraith",
+          "ccType": 3,
+          "ccVal": 56,
+          "sound": 0
+        }
+      ]
+    }
+  ]
+}
