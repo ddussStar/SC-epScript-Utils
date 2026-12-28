@@ -1,5 +1,6 @@
 import os
 import json
+import math
 from eudplib import *
 
 # skills.json 자동 탐색 (같은 폴더 -> 상위 ../data/ 폴더)
@@ -18,10 +19,17 @@ if _JSON_PATH is None:
 with open(_JSON_PATH, "r", encoding="utf-8") as _f:
     _RAW = json.load(_f)
 
-# epScript는 부호 없는 32비트 정수 비교를 사용하므로 음수 오프셋(dx, dy)에 +4096 바이어스 적용
+# epScript 부호 없는 32비트 정수 연산용 바이어스
 OFFSET_BIAS = 4096
+TRIG_SCALE  = 256
+TRIG_BIAS   = 256
 
-def _encode_unit_safe(val):
+# 32방향 회전 테이블 (dir 0 = 동쪽/+X, 시계 방향 11.25도 단위)
+COS32 = EUDArray([int(round(math.cos(math.pi * 2 * i / 32) * TRIG_SCALE)) + TRIG_BIAS for i in range(32)])
+SIN32 = EUDArray([int(round(math.sin(math.pi * 2 * i / 32) * TRIG_SCALE)) + TRIG_BIAS for i in range(32)])
+
+def _encode_vfx_target(val, mode):
+    """mode==4(VFX_SPRITE)는 Weapon ID 정수, 그 외는 EncodeUnit"""
     if val is None or val == "":
         return 0
     if isinstance(val, (int, float)):
@@ -31,6 +39,8 @@ def _encode_unit_safe(val):
         return 0
     if s.isdigit():
         return int(s)
+    if mode == 4:
+        return EncodeWeapon(s)
     return EncodeUnit(s)
 
 _skills = _RAW.get("skills", [])
@@ -49,6 +59,7 @@ _n_radius = []
 _n_dmg = []
 _n_vfx_mode = []
 _n_vfx_unit = []
+_n_vfx_dur = []
 _n_cc_type = []
 _n_cc_val = []
 _n_sound = []
@@ -68,13 +79,15 @@ for _idx, _sk in enumerate(_skills):
         _fr = max(0, int(_nd.get("frame", 0)))
         if _fr > _max_frame:
             _max_frame = _fr
+        _mode = int(_nd.get("vfxMode", 0))
         _n_frame.append(_fr)
         _n_dx.append(int(_nd.get("dx", 0)) + OFFSET_BIAS)
         _n_dy.append(int(_nd.get("dy", 0)) + OFFSET_BIAS)
         _n_radius.append(max(0, int(_nd.get("radius", 0))))
         _n_dmg.append(max(0, int(_nd.get("dmgPct", 0))))
-        _n_vfx_mode.append(int(_nd.get("vfxMode", 0)))
-        _n_vfx_unit.append(_encode_unit_safe(_nd.get("vfxUnit", "Terran Wraith")))
+        _n_vfx_mode.append(_mode)
+        _n_vfx_unit.append(_encode_vfx_target(_nd.get("vfxUnit", 0), _mode))
+        _n_vfx_dur.append(max(0, int(_nd.get("vfxDur", 0))))
         _n_cc_type.append(int(_nd.get("ccType", 0)))
         _n_cc_val.append(max(0, int(_nd.get("ccVal", 0))))
         _n_sound.append(int(_nd.get("sound", 0)))
@@ -86,12 +99,12 @@ for _idx, _sk in enumerate(_skills):
     _skill_cd.append(max(0, int(_sk.get("cooldown", 0))))
     _skill_names.append(Db(str(_sk.get("name", _sid))))
 
-# 빈 JSON일 때도 빌드 에러 방지
+# 빈 JSON 방어
 if not _skill_start:
     _skill_start = [0]
-    _skill_end = [0]
-    _skill_dur = [1]
-    _skill_cd = [0]
+    _skill_end   = [0]
+    _skill_dur   = [1]
+    _skill_cd    = [0]
     _skill_names = [Db("")]
 
 if not _n_frame:
@@ -102,6 +115,7 @@ if not _n_frame:
     _n_dmg = [0]
     _n_vfx_mode = [0]
     _n_vfx_unit = [0]
+    _n_vfx_dur = [0]
     _n_cc_type = [0]
     _n_cc_val = [0]
     _n_sound = [0]
@@ -119,6 +133,7 @@ NODE_RADIUS   = EUDArray(_n_radius)
 NODE_DMG_PCT  = EUDArray(_n_dmg)
 NODE_VFX_MODE = EUDArray(_n_vfx_mode)
 NODE_VFX_UNIT = EUDArray(_n_vfx_unit)
+NODE_VFX_DUR  = EUDArray(_n_vfx_dur)
 NODE_CC_TYPE  = EUDArray(_n_cc_type)
 NODE_CC_VAL   = EUDArray(_n_cc_val)
 NODE_SOUND    = EUDArray(_n_sound)

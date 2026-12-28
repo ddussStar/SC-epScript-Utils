@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>SC-SkillEditor (StarCraft EUD 실전 스킬 에디터)</title>
+<title>SC-SkillEditor v2 (StarCraft EUD 고퀄 스킬 에디터)</title>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -16,6 +16,7 @@
   }
   .title-wrap { display: flex; align-items: center; gap: 10px; }
   header h1 { margin: 0; font-size: 15px; color: #63b3ed; letter-spacing: 0.4px; }
+  .v-pill { font-size: 10px; background: #2a4365; color: #90cdf4; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
   .file-badge {
     font-size: 11px; padding: 2px 8px; border-radius: 4px;
     background: #111520; border: 1px solid #2d3748; color: #a0aec0;
@@ -28,9 +29,8 @@
     padding: 5px 10px; font-size: 12px; cursor: pointer; transition: 0.12s;
   }
   button:hover:not(:disabled) { background: #37455e; border-color: #63b3ed; }
-  button:disabled { opacity: 0.4; cursor: not-allowed; }
   button.primary { background: #2b6cb0; border-color: #4299e1; color: #fff; font-weight: bold; }
-  button.primary:hover:not(:disabled) { background: #3182ce; }
+  button.primary:hover { background: #3182ce; }
   button.play-btn { background: #22543d; border-color: #38a169; color: #c6f6d5; font-weight: bold; }
   button.play-btn:hover { background: #276749; }
   button.danger { background: #742a2a; border-color: #c53030; color: #fed7d7; }
@@ -44,10 +44,8 @@
   .divider { width: 1px; height: 20px; background: #2d3748; margin: 0 2px; }
 
   .workspace { display: flex; flex: 1; overflow: hidden; }
-
-  /* 좌측 사이드바 */
   .sidebar {
-    width: 245px; background: #151923; border-right: 1px solid #2d3748;
+    width: 252px; background: #151923; border-right: 1px solid #2d3748;
     padding: 10px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; flex-shrink: 0;
   }
   .section-title { font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: bold; margin-bottom: 5px; }
@@ -64,7 +62,6 @@
   .pattern-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
   .hint { font-size: 11px; color: #718096; line-height: 1.48; }
 
-  /* 중앙 캔버스 + 타임라인 */
   .center {
     flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 10px; gap: 8px;
   }
@@ -84,7 +81,6 @@
     border: 1px solid #2d3748; pointer-events: none; font-family: Consolas, monospace;
   }
 
-  /* 타임라인 */
   .timeline-box {
     background: #151923; border: 1px solid #2d3748; border-radius: 6px; padding: 8px 10px;
     display: flex; flex-direction: column; gap: 6px; height: 185px; flex-shrink: 0;
@@ -109,32 +105,34 @@
   .tl-row:hover { background: rgba(99, 179, 237, 0.06); }
   .tl-row.selected { background: rgba(66, 153, 225, 0.16); }
   .tl-row-label {
-    width: 145px; flex-shrink: 0; font-size: 11px; color: #cbd5e0; padding: 0 6px;
+    width: 155px; flex-shrink: 0; font-size: 11px; color: #cbd5e0; padding: 0 6px;
     border-right: 1px solid #252d3d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .tl-row-lane { flex: 1; height: 100%; position: relative; }
   .tl-dot {
-    position: absolute; top: 4px; width: 14px; height: 14px; border-radius: 50%;
-    transform: translateX(-7px); border: 2px solid #fff; cursor: ew-resize;
+    position: absolute; top: 4px; width: 12px; height: 12px; border-radius: 50%;
+    transform: translateX(-6px); border: 2px solid #fff; cursor: ew-resize;
+  }
+  .tl-bar {
+    position: absolute; top: 7px; height: 6px; border-radius: 3px; opacity: 0.45; pointer-events: none;
   }
   .tl-playhead {
     position: absolute; top: 0; bottom: 0; width: 2px; background: #f56565;
     pointer-events: none; z-index: 8;
   }
 
-  /* 우측 인스펙터 */
   .inspector {
-    width: 315px; background: #151923; border-left: 1px solid #2d3748;
+    width: 325px; background: #151923; border-left: 1px solid #2d3748;
     padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex-shrink: 0;
   }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   pre {
     background: #0b0e14; border: 1px solid #2d3748; border-radius: 5px; padding: 8px;
-    font-size: 11px; color: #9ae6b4; overflow: auto; max-height: 150px; margin: 0;
+    font-size: 11px; color: #9ae6b4; overflow: auto; max-height: 155px; margin: 0;
     font-family: Consolas, monospace; line-height: 1.45; user-select: text;
   }
   .vfx-tag {
-    font-size: 10px; padding: 2px 6px; border-radius: 3px; background: #1f2937; color: #fbd38d;
+    font-size: 10px; padding: 2px 6px; border-radius: 3px; background: #1f2937; color: #93c5fd;
     display: inline-block; margin-top: 2px;
   }
   .toast {
@@ -149,13 +147,14 @@
 <body>
 <header>
   <div class="title-wrap">
-    <h1>SC-SkillEditor <span style="font-size:11px;color:#94a3b8;font-weight:normal;">StarCraft EUD 실전 연동</span></h1>
-    <span id="fileBadge" class="file-badge">샘플 프리셋 (미연결)</span>
+    <h1>SC-SkillEditor</h1>
+    <span class="v-pill">v2 · 오브·분신·회전</span>
+    <span id="fileBadge" class="file-badge">v2 샘플 프리셋 (미연결)</span>
   </div>
   <div class="toolbar">
     <button onclick="openJsonFile()" title="skills.json 열기 (크롬/엣지 Ctrl+S 덮어쓰기)">📂 skills.json 열기</button>
     <input type="file" id="fallbackFileInput" accept=".json" style="display:none" onchange="handleFallbackOpen(event)">
-    <button class="primary" onclick="saveJsonFile(false)" title="Ctrl+S (연결된 파일에 즉시 덮어쓰기)">💾 저장 (Ctrl+S)</button>
+    <button class="primary" onclick="saveJsonFile(false)" title="Ctrl+S (연결된 파일 즉시 덮어쓰기)">💾 저장 (Ctrl+S)</button>
     <button onclick="saveJsonFile(true)">다른 이름 저장</button>
     <span class="divider"></span>
     <button onclick="copyEpsSnippet()">epScript 호출 복사</button>
@@ -163,7 +162,6 @@
 </header>
 
 <div class="workspace">
-  <!-- 좌측: 스킬 목록 + 패턴 자동 생성기 -->
   <aside class="sidebar">
     <div>
       <div class="section-title">스킬 목록 (skills.json)</div>
@@ -178,66 +176,55 @@
 
     <div>
       <div class="section-title">현재 스킬 설정</div>
-      <div class="field">
-        <label>스킬 ID (SKILL_xxx 상수명)</label>
-        <input id="skIdInput" onchange="updateSkillMeta()">
-      </div>
-      <div class="field">
-        <label>스킬 표시 이름</label>
-        <input id="skNameInput" onchange="updateSkillMeta()">
-      </div>
-      <div class="field">
-        <label>쿨타임 (프레임, 24 = 1초)</label>
-        <input type="number" id="skCdInput" min="0" step="12" onchange="updateSkillMeta()">
-      </div>
+      <div class="field"><label>스킬 ID (SKILL_xxx)</label><input id="skIdInput" onchange="updateSkillMeta()"></div>
+      <div class="field"><label>스킬 표시 이름</label><input id="skNameInput" onchange="updateSkillMeta()"></div>
+      <div class="field"><label>쿨타임 (프레임, 24 = 1초)</label><input type="number" id="skCdInput" min="0" step="12" onchange="updateSkillMeta()"></div>
       <button class="danger" style="width:100%" onclick="deleteCurrentSkill()">현재 스킬 삭제</button>
     </div>
 
     <hr style="border-color:#2d3748; width:100%; margin:2px 0;">
 
     <div>
-      <div class="section-title">⚡ 패턴 자동 생성기</div>
+      <div class="section-title">⚡ 고밀도 패턴 생성기</div>
       <div class="row2" style="margin-bottom:5px;">
-        <div class="field" style="margin:0"><label>개수</label><input id="patCount" type="number" value="8" min="2" max="24"></div>
-        <div class="field" style="margin:0"><label>거리(px)</label><input id="patDist" type="number" value="96" min="24" max="240" step="8"></div>
+        <div class="field" style="margin:0"><label>개수/단계</label><input id="patCount" type="number" value="8" min="2" max="24"></div>
+        <div class="field" style="margin:0"><label>거리(px)</label><input id="patDist" type="number" value="120" min="24" max="240" step="8"></div>
       </div>
       <div class="row2" style="margin-bottom:6px;">
         <div class="field" style="margin:0"><label>시작 프레임</label><input id="patFrame" type="number" value="0" min="0" max="120"></div>
-        <div class="field" style="margin:0"><label>간격(프레임)</label><input id="patStep" type="number" value="3" min="0" max="24"></div>
+        <div class="field" style="margin:0"><label>간격(프레임)</label><input id="patStep" type="number" value="2" min="0" max="24"></div>
       </div>
       <div class="pattern-grid">
+        <button class="subtle" onclick="genPattern('beam4')">✚ 십자 광선</button>
+        <button class="subtle" onclick="genPattern('beam6')">✳ 6방향 섬광</button>
+        <button class="subtle" onclick="genPattern('vortex4')">🌀 4갈래 회오리</button>
+        <button class="subtle" onclick="genPattern('dash')">💨 대시 잔상</button>
         <button class="subtle" onclick="genPattern('ring')">⭕ 원형 링</button>
-        <button class="subtle" onclick="genPattern('spiral')">🌀 나선 파동</button>
-        <button class="subtle" onclick="genPattern('line')">➡ 직선 검기</button>
         <button class="subtle" onclick="genPattern('cone')">📐 부채꼴</button>
-        <button class="subtle" onclick="genPattern('cross')">➕ 십자</button>
-        <button class="subtle" onclick="genPattern('xshape')">✖ X자</button>
       </div>
     </div>
 
     <div class="hint" style="margin-top:auto;">
-      <b>조작법:</b><br>
-      • 캔버스 빈 곳 <b>좌클릭</b>: 현재 프레임에 노드 찍기<br>
-      • 노드 <b>드래그</b>: 좌표(dx, dy) 이동<br>
-      • <b>Space</b>: 시뮬레이터 재생 / 정지<br>
-      • <b>Delete</b>: 선택 노드 삭제
+      <b>v2 핵심 연출:</b><br>
+      • <b>오브/스프라이트(4)</b>: 흰/파란 발광구·EMP·스테이시스·야마토를 <code>vfxDur</code> 동안 유지 후 폭발<br>
+      • <b>분신/잔상(5)</b>: 순백 발광 → 반투명 소멸<br>
+      • <b>Space</b> 재생 / <b>Delete</b> 삭제
     </div>
   </aside>
 
-  <!-- 중앙: 2D 캔버스 + 타임라인 -->
   <main class="center">
     <div class="canvas-bar">
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <strong id="curSkillHeading" style="color:#90cdf4;">메테오 2단 폭발</strong>
-        <label style="cursor:pointer"><input type="checkbox" id="chkGrid" checked onchange="drawCanvas()"> 32px 타일 격자</label>
-        <label style="cursor:pointer"><input type="checkbox" id="chkAllNodes" checked onchange="drawCanvas()"> 전체 노드 표시</label>
+        <strong id="curSkillHeading" style="color:#90cdf4;">십자 섬광</strong>
+        <label style="cursor:pointer"><input type="checkbox" id="chkGrid" checked onchange="drawCanvas()"> 32px 격자</label>
+        <label style="cursor:pointer"><input type="checkbox" id="chkAllNodes" checked onchange="drawCanvas()"> 전체 노드</label>
         <label style="cursor:pointer"><input type="checkbox" id="chkDummies" checked onchange="drawCanvas()"> 더미 적군</label>
       </div>
       <div style="display:flex; gap:6px; align-items:center;">
-        <span style="color:#94a3b8; font-size:11px;">시전자 공격력:</span>
-        <input id="simAtkInput" type="number" value="100" style="width:65px">
-        <button class="subtle" onclick="resetDummies()">적 HP 초기화</button>
-        <button class="danger" style="padding:4px 8px; font-size:11px;" onclick="clearAllNodes()">노드 전체 비우기</button>
+        <span style="color:#94a3b8; font-size:11px;">공격력:</span>
+        <input id="simAtkInput" type="number" value="100" style="width:62px">
+        <button class="subtle" onclick="resetDummies()">적 초기화</button>
+        <button class="danger" style="padding:4px 8px; font-size:11px;" onclick="clearAllNodes()">노드 비우기</button>
       </div>
     </div>
 
@@ -264,10 +251,9 @@
     </div>
   </main>
 
-  <!-- 우측: 노드 속성 (실제 스타크래프트 연동 파라미터) -->
   <aside class="inspector">
-    <div class="section-title">선택 노드 속성 (StarCraft 연동)</div>
-    <div id="nodeInspector" class="hint">캔버스나 타임라인에서 노드를 클릭하거나, 캔버스 빈 곳을 클릭해 새 노드를 찍으세요.</div>
+    <div class="section-title">선택 노드 속성 (StarCraft v2 연동)</div>
+    <div id="nodeInspector" class="hint">노드를 선택하거나 캔버스를 클릭해 추가하세요.</div>
 
     <hr style="border-color:#2d3748; width:100%; margin:4px 0;">
 
@@ -285,23 +271,40 @@
 
 <script>
 // =========================================================
-// 실제 StarCraft EUD 연동 프리셋 (100% 검증된 사망/환상/스캔 이펙트)
+// StarCraft v2 검증된 VFX 프리셋 (오브·마법·분신·폭발·스캔)
 // =========================================================
 const VFX_PRESETS = [
-  { key: "SCAN",      mode: 3, unit: "Scanner Sweep",        label: "🔵 스캐너 스윕 (파란 경고 장판)",      color: "#38bdf8", ring: true  },
-  { key: "NUKE",      mode: 1, unit: "Nuclear Missile",      label: "☢️ 핵 폭발 (Nuclear Missile 사망)",     color: "#f97316", ring: false },
-  { key: "BC",        mode: 1, unit: "Terran Battlecruiser", label: "🔥 대형 폭발 (Battlecruiser 사망·공중)", color: "#ef4444", ring: false },
-  { key: "CARRIER",   mode: 1, unit: "Protoss Carrier",      label: "💥 프로토스 대형 폭발 (Carrier 사망·공중)", color: "#fb923c", ring: false },
-  { key: "WRAITH",    mode: 1, unit: "Terran Wraith",        label: "💥 중형 폭발 (Wraith 사망·공중)",        color: "#f59e0b", ring: false },
-  { key: "SCARAB",    mode: 1, unit: "Protoss Scarab",       label: "⚡ 스캐럽 폭발 (Scarab 사망)",           color: "#60a5fa", ring: false },
-  { key: "SCOURGE",   mode: 1, unit: "Zerg Scourge",         label: "🟣 소형 폭발 (Scourge 사망·공중)",       color: "#c084fc", ring: false },
-  { key: "HALLUC_C",  mode: 2, unit: "Protoss Corsair",      label: "✨ 파란 환상 폭발 (Corsair 환상·공중)",  color: "#22d3ee", ring: false },
-  { key: "HALLUC_O",  mode: 2, unit: "Protoss Observer",     label: "✨ 소형 환상 폭발 (Observer 환상·공중)", color: "#67e8f9", ring: false },
-  { key: "ARCHON",    mode: 1, unit: "Protoss Archon",       label: "🔷 아칸 소멸 (Archon 사망·지상)",       color: "#3b82f6", ring: false },
-  { key: "DARCHON",   mode: 1, unit: "Protoss Dark Archon",  label: "🔴 다크아칸 소멸 (Dark Archon 사망)",    color: "#dc2626", ring: false },
-  { key: "ULTRA",     mode: 1, unit: "Zerg Ultralisk",       label: "🩸 저그 대형 피터짐 (Ultralisk 사망)",   color: "#be123c", ring: false },
-  { key: "MINE",      mode: 1, unit: "Vulture Spider Mine",  label: "💣 스파이더 마인 폭발 (Mine 사망)",      color: "#fbbf24", ring: false },
-  { key: "NONE",      mode: 0, unit: "",                     label: "⬜ 이펙트 없음 (투명 데미지/CC 전용)",   color: "#94a3b8", ring: false }
+  // --- [신규] 무기/마법 오브·스프라이트 (mode = 4, unit = weapons.dat ID) ---
+  { key: "ORB_WHITE",  mode: 4, unit: "78", label: "⚪ 청백 발광구 (Pulse Cannon · 광선/회오리)", color: "#e0f2fe", shape: "orb" },
+  { key: "ORB_BLUE",   mode: 4, unit: "66", label: "🔵 푸른 플라즈마구 (Phase Disruptor · 회오리)", color: "#38bdf8", shape: "orb" },
+  { key: "ORB_PHOTON", mode: 4, unit: "80", label: "💠 밝은 포톤 광구 (Photon Cannon · 섬광)",    color: "#7dd3fc", shape: "orb" },
+  { key: "ORB_YAMATO", mode: 4, unit: "26", label: "🟠 화염 플라즈마구 (Yamato Gun · 대폭발)",   color: "#fb923c", shape: "orb" },
+  { key: "SPR_EMP",    mode: 4, unit: "29", label: "⚡ EMP 충격파 (EMP Shockwave · 푸른 파동)",  color: "#60a5fa", shape: "burst" },
+  { key: "SPR_STASIS", mode: 4, unit: "83", label: "❄️ 스테이시스 얼음 폭발 (Stasis Field)",      color: "#93c5fd", shape: "burst" },
+  { key: "SPR_FLARE",  mode: 4, unit: "34", label: "✨ 백색 섬광 (Optical Flare)",                 color: "#ffffff", shape: "burst" },
+  { key: "SPR_SCARAB", mode: 4, unit: "82", label: "💥 푸른 대폭발 (Scarab Blast)",               color: "#3b82f6", shape: "burst" },
+  { key: "SPR_HALO",   mode: 4, unit: "33", label: "🔥 화염탄 폭발 (Halo Rockets)",               color: "#f97316", shape: "burst" },
+  { key: "SPR_ENSN",   mode: 4, unit: "55", label: "🟢 독/슬로우 파열 (Ensnare)",                 color: "#4ade80", shape: "burst" },
+  { key: "SPR_PLAGUE", mode: 4, unit: "58", label: "🟣 역병/암흑 파열 (Plague)",                  color: "#a855f7", shape: "burst" },
+  { key: "SPR_GLAVE",  mode: 4, unit: "46", label: "🔮 보라 쐐기구 (Glave Wurm)",                 color: "#c084fc", shape: "orb" },
+
+  // --- [신규] 순백 -> 반투명 유닛 분신/잔상 (mode = 5) ---
+  { key: "CLN_MARINE", mode: 5, unit: "Terran Marine",        label: "👤 마린 분신 잔상 (순백→반투명)", color: "#f8fafc", shape: "clone" },
+  { key: "CLN_ZEALOT", mode: 5, unit: "Protoss Zealot",       label: "👤 질럿 분신 잔상 (순백→반투명)", color: "#fef08a", shape: "clone" },
+  { key: "CLN_DT",     mode: 5, unit: "Protoss Dark Templar", label: "👤 다크템플러 잔상 (순백→반투명)", color: "#cbd5e1", shape: "clone" },
+  { key: "CLN_GHOST",  mode: 5, unit: "Terran Ghost",         label: "👤 고스트 분신 잔상 (순백→반투명)", color: "#e2e8f0", shape: "clone" },
+
+  // --- 기존 검증 폭발/환상/스캔 (mode = 1, 2, 3) ---
+  { key: "SCAN",       mode: 3, unit: "Scanner Sweep",        label: "🔵 스캐너 스윕 (예고 장판)",       color: "#0ea5e9", shape: "ring" },
+  { key: "HALLUC_C",   mode: 2, unit: "Protoss Corsair",      label: "💙 푸른 환상 폭발 (Corsair)",      color: "#22d3ee", shape: "burst" },
+  { key: "HALLUC_O",   mode: 2, unit: "Protoss Observer",     label: "💎 소형 환상 폭발 (Observer)",     color: "#67e8f9", shape: "burst" },
+  { key: "ARCHON",     mode: 1, unit: "Protoss Archon",       label: "🔷 아칸 소멸 폭발 (Archon)",       color: "#3b82f6", shape: "burst" },
+  { key: "DARCHON",    mode: 1, unit: "Protoss Dark Archon",  label: "🔴 다크아칸 소멸 (Dark Archon)",   color: "#dc2626", shape: "burst" },
+  { key: "NUKE",       mode: 1, unit: "Nuclear Missile",      label: "☢️ 핵 폭발 (Nuclear Missile)",     color: "#f97316", shape: "burst" },
+  { key: "BC",         mode: 1, unit: "Terran Battlecruiser", label: "🔥 배틀 대형 폭발 (Battlecruiser)", color: "#ef4444", shape: "burst" },
+  { key: "WRAITH",     mode: 1, unit: "Terran Wraith",        label: "💥 중형 폭발 (Wraith)",            color: "#f59e0b", shape: "burst" },
+  { key: "SCOURGE",    mode: 1, unit: "Zerg Scourge",         label: "🟣 소형 폭발 (Scourge)",           color: "#c084fc", shape: "burst" },
+  { key: "NONE",       mode: 0, unit: "",                     label: "⬜ 이펙트 없음 (판정 전용)",       color: "#94a3b8", shape: "none" }
 ];
 
 const SOUND_LIST = [
@@ -319,15 +322,12 @@ const CC_LIST = [
   { id: 0, label: "없음" },
   { id: 1, label: "스턴 (lockdownTimer)" },
   { id: 2, label: "슬로우 (ensnareTimer)" },
-  { id: 3, label: "넉백 (MoveUnit 밀쳐내기)" }
+  { id: 3, label: "넉백 (MoveUnit)" }
 ];
 
-const LANE_LABEL_W = 145;
+const LANE_LABEL_W = 155;
 
-// =========================================================
-// 상태
-// =========================================================
-let state = {"version": 1, "skills": [{"id": "METEOR", "name": "메테오 2단 폭발", "cooldown": 120, "nodes": [{"frame": 0, "dx": 0, "dy": 0, "radius": 96, "dmgPct": 0, "vfxMode": 3, "vfxUnit": "Scanner Sweep", "ccType": 0, "ccVal": 0, "sound": 5}, {"frame": 20, "dx": 0, "dy": 0, "radius": 96, "dmgPct": 250, "vfxMode": 1, "vfxUnit": "Nuclear Missile", "ccType": 1, "ccVal": 32, "sound": 1}, {"frame": 30, "dx": 85, "dy": 0, "radius": 52, "dmgPct": 120, "vfxMode": 1, "vfxUnit": "Terran Battlecruiser", "ccType": 3, "ccVal": 48, "sound": 2}, {"frame": 30, "dx": -85, "dy": 0, "radius": 52, "dmgPct": 120, "vfxMode": 1, "vfxUnit": "Terran Battlecruiser", "ccType": 3, "ccVal": 48, "sound": 0}, {"frame": 30, "dx": 0, "dy": 85, "radius": 52, "dmgPct": 120, "vfxMode": 1, "vfxUnit": "Terran Battlecruiser", "ccType": 3, "ccVal": 48, "sound": 0}, {"frame": 30, "dx": 0, "dy": -85, "radius": 52, "dmgPct": 120, "vfxMode": 1, "vfxUnit": "Terran Battlecruiser", "ccType": 3, "ccVal": 48, "sound": 0}, {"frame": 36, "dx": 60, "dy": 60, "radius": 44, "dmgPct": 100, "vfxMode": 1, "vfxUnit": "Zerg Scourge", "ccType": 0, "ccVal": 0, "sound": 3}, {"frame": 36, "dx": -60, "dy": 60, "radius": 44, "dmgPct": 100, "vfxMode": 1, "vfxUnit": "Zerg Scourge", "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 36, "dx": 60, "dy": -60, "radius": 44, "dmgPct": 100, "vfxMode": 1, "vfxUnit": "Zerg Scourge", "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 36, "dx": -60, "dy": -60, "radius": 44, "dmgPct": 100, "vfxMode": 1, "vfxUnit": "Zerg Scourge", "ccType": 0, "ccVal": 0, "sound": 0}]}, {"id": "SPIRAL_NOVA", "name": "환상 나선 파동", "cooldown": 96, "nodes": [{"frame": 0, "dx": 45, "dy": 0, "radius": 42, "dmgPct": 80, "vfxMode": 2, "vfxUnit": "Protoss Corsair", "ccType": 2, "ccVal": 48, "sound": 6}, {"frame": 4, "dx": 46, "dy": 46, "radius": 42, "dmgPct": 80, "vfxMode": 2, "vfxUnit": "Protoss Corsair", "ccType": 2, "ccVal": 48, "sound": 0}, {"frame": 8, "dx": 0, "dy": 85, "radius": 42, "dmgPct": 90, "vfxMode": 2, "vfxUnit": "Protoss Corsair", "ccType": 2, "ccVal": 48, "sound": 6}, {"frame": 12, "dx": -74, "dy": 74, "radius": 42, "dmgPct": 90, "vfxMode": 2, "vfxUnit": "Protoss Corsair", "ccType": 2, "ccVal": 48, "sound": 0}, {"frame": 16, "dx": -125, "dy": 0, "radius": 46, "dmgPct": 100, "vfxMode": 1, "vfxUnit": "Protoss Archon", "ccType": 1, "ccVal": 24, "sound": 4}, {"frame": 20, "dx": -102, "dy": -102, "radius": 46, "dmgPct": 100, "vfxMode": 1, "vfxUnit": "Protoss Archon", "ccType": 1, "ccVal": 24, "sound": 0}, {"frame": 24, "dx": 0, "dy": -160, "radius": 50, "dmgPct": 120, "vfxMode": 1, "vfxUnit": "Protoss Archon", "ccType": 1, "ccVal": 24, "sound": 4}, {"frame": 28, "dx": 124, "dy": -124, "radius": 50, "dmgPct": 120, "vfxMode": 1, "vfxUnit": "Protoss Archon", "ccType": 1, "ccVal": 24, "sound": 0}]}, {"id": "SWORD_WAVE", "name": "검기 전방 파동", "cooldown": 48, "nodes": [{"frame": 0, "dx": 48, "dy": 0, "radius": 44, "dmgPct": 110, "vfxMode": 2, "vfxUnit": "Protoss Observer", "ccType": 3, "ccVal": 32, "sound": 6}, {"frame": 4, "dx": 104, "dy": 0, "radius": 48, "dmgPct": 120, "vfxMode": 1, "vfxUnit": "Protoss Scarab", "ccType": 3, "ccVal": 32, "sound": 3}, {"frame": 8, "dx": 160, "dy": 0, "radius": 52, "dmgPct": 140, "vfxMode": 1, "vfxUnit": "Protoss Scarab", "ccType": 3, "ccVal": 40, "sound": 3}, {"frame": 12, "dx": 216, "dy": 0, "radius": 64, "dmgPct": 180, "vfxMode": 1, "vfxUnit": "Protoss Carrier", "ccType": 1, "ccVal": 24, "sound": 2}]}, {"id": "BOSS_CROSS", "name": "보스 십자→X자 장판", "cooldown": 144, "nodes": [{"frame": 0, "dx": 80, "dy": 0, "radius": 46, "dmgPct": 0, "vfxMode": 3, "vfxUnit": "Scanner Sweep", "ccType": 0, "ccVal": 0, "sound": 5}, {"frame": 0, "dx": -80, "dy": 0, "radius": 46, "dmgPct": 0, "vfxMode": 3, "vfxUnit": "Scanner Sweep", "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 0, "dx": 0, "dy": 80, "radius": 46, "dmgPct": 0, "vfxMode": 3, "vfxUnit": "Scanner Sweep", "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 0, "dx": 0, "dy": -80, "radius": 46, "dmgPct": 0, "vfxMode": 3, "vfxUnit": "Scanner Sweep", "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 24, "dx": 80, "dy": 0, "radius": 54, "dmgPct": 220, "vfxMode": 1, "vfxUnit": "Protoss Dark Archon", "ccType": 1, "ccVal": 32, "sound": 1}, {"frame": 24, "dx": -80, "dy": 0, "radius": 54, "dmgPct": 220, "vfxMode": 1, "vfxUnit": "Protoss Dark Archon", "ccType": 1, "ccVal": 32, "sound": 0}, {"frame": 24, "dx": 0, "dy": 80, "radius": 54, "dmgPct": 220, "vfxMode": 1, "vfxUnit": "Protoss Dark Archon", "ccType": 1, "ccVal": 32, "sound": 0}, {"frame": 24, "dx": 0, "dy": -80, "radius": 54, "dmgPct": 220, "vfxMode": 1, "vfxUnit": "Protoss Dark Archon", "ccType": 1, "ccVal": 32, "sound": 0}, {"frame": 42, "dx": 85, "dy": 85, "radius": 54, "dmgPct": 240, "vfxMode": 1, "vfxUnit": "Terran Wraith", "ccType": 3, "ccVal": 56, "sound": 2}, {"frame": 42, "dx": -85, "dy": 85, "radius": 54, "dmgPct": 240, "vfxMode": 1, "vfxUnit": "Terran Wraith", "ccType": 3, "ccVal": 56, "sound": 0}, {"frame": 42, "dx": 85, "dy": -85, "radius": 54, "dmgPct": 240, "vfxMode": 1, "vfxUnit": "Terran Wraith", "ccType": 3, "ccVal": 56, "sound": 0}, {"frame": 42, "dx": -85, "dy": -85, "radius": 54, "dmgPct": 240, "vfxMode": 1, "vfxUnit": "Terran Wraith", "ccType": 3, "ccVal": 56, "sound": 0}]}]};
+let state = {"version": 2, "skills": [{"id": "LIGHT_CROSS", "name": "십자 섬광", "cooldown": 96, "nodes": [{"frame": 0, "dx": 0, "dy": 0, "radius": 96, "dmgPct": 0, "vfxMode": 3, "vfxUnit": "Scanner Sweep", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 5}, {"frame": 8, "dx": 26, "dy": 0, "radius": 36, "dmgPct": 70, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 6}, {"frame": 8, "dx": -26, "dy": 0, "radius": 36, "dmgPct": 70, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 8, "dx": 0, "dy": 26, "radius": 36, "dmgPct": 70, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 8, "dx": 0, "dy": -26, "radius": 36, "dmgPct": 70, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 9, "dx": 52, "dy": 0, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 9, "dx": -52, "dy": 0, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 9, "dx": 0, "dy": 52, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 9, "dx": 0, "dy": -52, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 10, "dx": 78, "dy": 0, "radius": 36, "dmgPct": 70, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 10, "dx": -78, "dy": 0, "radius": 36, "dmgPct": 70, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 10, "dx": 0, "dy": 78, "radius": 36, "dmgPct": 70, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 10, "dx": 0, "dy": -78, "radius": 36, "dmgPct": 70, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 11, "dx": 104, "dy": 0, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 11, "dx": -104, "dy": 0, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 11, "dx": 0, "dy": 104, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 11, "dx": 0, "dy": -104, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 130, "dy": 0, "radius": 36, "dmgPct": 70, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": -130, "dy": 0, "radius": 36, "dmgPct": 70, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 0, "dy": 130, "radius": 36, "dmgPct": 70, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 0, "dy": -130, "radius": 36, "dmgPct": 70, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 8, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 15, "dx": 20, "dy": 20, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "80", "vfxDur": 7, "ccType": 0, "ccVal": 0, "sound": 4}, {"frame": 15, "dx": -20, "dy": 20, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "80", "vfxDur": 7, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 15, "dx": 20, "dy": -20, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "80", "vfxDur": 7, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 15, "dx": -20, "dy": -20, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "80", "vfxDur": 7, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 16, "dx": 40, "dy": 40, "radius": 38, "dmgPct": 85, "vfxMode": 4, "vfxUnit": "80", "vfxDur": 7, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 16, "dx": -40, "dy": 40, "radius": 38, "dmgPct": 85, "vfxMode": 4, "vfxUnit": "80", "vfxDur": 7, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 16, "dx": 40, "dy": -40, "radius": 38, "dmgPct": 85, "vfxMode": 4, "vfxUnit": "80", "vfxDur": 7, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 16, "dx": -40, "dy": -40, "radius": 38, "dmgPct": 85, "vfxMode": 4, "vfxUnit": "80", "vfxDur": 7, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 17, "dx": 59, "dy": 59, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "80", "vfxDur": 7, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 17, "dx": -59, "dy": 59, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "80", "vfxDur": 7, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 17, "dx": 59, "dy": -59, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "80", "vfxDur": 7, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 17, "dx": -59, "dy": -59, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "80", "vfxDur": 7, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 18, "dx": 79, "dy": 79, "radius": 38, "dmgPct": 85, "vfxMode": 4, "vfxUnit": "80", "vfxDur": 7, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 18, "dx": -79, "dy": 79, "radius": 38, "dmgPct": 85, "vfxMode": 4, "vfxUnit": "80", "vfxDur": 7, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 18, "dx": 79, "dy": -79, "radius": 38, "dmgPct": 85, "vfxMode": 4, "vfxUnit": "80", "vfxDur": 7, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 18, "dx": -79, "dy": -79, "radius": 38, "dmgPct": 85, "vfxMode": 4, "vfxUnit": "80", "vfxDur": 7, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 22, "dx": 0, "dy": 0, "radius": 110, "dmgPct": 200, "vfxMode": 4, "vfxUnit": "29", "vfxDur": 0, "ccType": 1, "ccVal": 36, "sound": 1}, {"frame": 22, "dx": 0, "dy": 0, "radius": 0, "dmgPct": 0, "vfxMode": 1, "vfxUnit": "Protoss Archon", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 23, "dx": 36, "dy": 0, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 24, "dx": 72, "dy": 0, "radius": 42, "dmgPct": 90, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 25, "dx": 108, "dy": 0, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 23, "dx": 18, "dy": 31, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 24, "dx": 36, "dy": 62, "radius": 42, "dmgPct": 90, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 25, "dx": 54, "dy": 94, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 23, "dx": -18, "dy": 31, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 24, "dx": -36, "dy": 62, "radius": 42, "dmgPct": 90, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 25, "dx": -54, "dy": 94, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 23, "dx": -36, "dy": 0, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 24, "dx": -72, "dy": 0, "radius": 42, "dmgPct": 90, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 25, "dx": -108, "dy": 0, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 23, "dx": -18, "dy": -31, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 24, "dx": -36, "dy": -62, "radius": 42, "dmgPct": 90, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 25, "dx": -54, "dy": -94, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 23, "dx": 18, "dy": -31, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 24, "dx": 36, "dy": -62, "radius": 42, "dmgPct": 90, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 25, "dx": 54, "dy": -94, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}]}, {"id": "ICE_VORTEX", "name": "청백 회오리", "cooldown": 108, "nodes": [{"frame": 0, "dx": 0, "dy": 0, "radius": 80, "dmgPct": 110, "vfxMode": 4, "vfxUnit": "83", "vfxDur": 0, "ccType": 2, "ccVal": 48, "sound": 4}, {"frame": 0, "dx": 0, "dy": 0, "radius": 0, "dmgPct": 0, "vfxMode": 2, "vfxUnit": "Protoss Corsair", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 2, "dx": 32, "dy": 0, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 2, "ccVal": 48, "sound": 6}, {"frame": 2, "dx": 0, "dy": 32, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 2, "ccVal": 48, "sound": 0}, {"frame": 2, "dx": -32, "dy": 0, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 2, "ccVal": 48, "sound": 0}, {"frame": 2, "dx": 0, "dy": -32, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 2, "ccVal": 48, "sound": 0}, {"frame": 4, "dx": 45, "dy": 17, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 4, "dx": -17, "dy": 45, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 4, "dx": -45, "dy": -17, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 4, "dx": 17, "dy": -45, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 6, "dx": 48, "dy": 42, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 6, "dx": -42, "dy": 48, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 6, "dx": -48, "dy": -42, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 6, "dx": 42, "dy": -48, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 8, "dx": 38, "dy": 71, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 2, "ccVal": 48, "sound": 6}, {"frame": 8, "dx": -71, "dy": 38, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 2, "ccVal": 48, "sound": 0}, {"frame": 8, "dx": -38, "dy": -71, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 2, "ccVal": 48, "sound": 0}, {"frame": 8, "dx": 71, "dy": -38, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 2, "ccVal": 48, "sound": 0}, {"frame": 10, "dx": 13, "dy": 95, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 10, "dx": -95, "dy": 13, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 10, "dx": -13, "dy": -95, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 10, "dx": 95, "dy": -13, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": -25, "dy": 109, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": -109, "dy": -25, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 25, "dy": -109, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 109, "dy": 25, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 14, "dx": -71, "dy": 106, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 2, "ccVal": 48, "sound": 6}, {"frame": 14, "dx": -106, "dy": -71, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 2, "ccVal": 48, "sound": 0}, {"frame": 14, "dx": 71, "dy": -106, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 2, "ccVal": 48, "sound": 0}, {"frame": 14, "dx": 106, "dy": 71, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 2, "ccVal": 48, "sound": 0}, {"frame": 16, "dx": -117, "dy": 84, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 16, "dx": -84, "dy": -117, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 16, "dx": 117, "dy": -84, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 16, "dx": 84, "dy": 117, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 18, "dx": -155, "dy": 41, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 18, "dx": -41, "dy": -155, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 18, "dx": 155, "dy": -41, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "66", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 18, "dx": 41, "dy": 155, "radius": 44, "dmgPct": 55, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 9, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 24, "dx": 0, "dy": 0, "radius": 120, "dmgPct": 160, "vfxMode": 4, "vfxUnit": "82", "vfxDur": 0, "ccType": 2, "ccVal": 64, "sound": 2}, {"frame": 26, "dx": 115, "dy": 0, "radius": 48, "dmgPct": 80, "vfxMode": 2, "vfxUnit": "Protoss Observer", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 26, "dx": 81, "dy": 81, "radius": 48, "dmgPct": 80, "vfxMode": 2, "vfxUnit": "Protoss Observer", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 26, "dx": 0, "dy": 115, "radius": 48, "dmgPct": 80, "vfxMode": 2, "vfxUnit": "Protoss Observer", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 26, "dx": -81, "dy": 81, "radius": 48, "dmgPct": 80, "vfxMode": 2, "vfxUnit": "Protoss Observer", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 26, "dx": -115, "dy": 0, "radius": 48, "dmgPct": 80, "vfxMode": 2, "vfxUnit": "Protoss Observer", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 26, "dx": -81, "dy": -81, "radius": 48, "dmgPct": 80, "vfxMode": 2, "vfxUnit": "Protoss Observer", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 26, "dx": 0, "dy": -115, "radius": 48, "dmgPct": 80, "vfxMode": 2, "vfxUnit": "Protoss Observer", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 26, "dx": 81, "dy": -81, "radius": 48, "dmgPct": 80, "vfxMode": 2, "vfxUnit": "Protoss Observer", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 0}]}, {"id": "PHANTOM_DASH", "name": "환영 분신", "cooldown": 96, "nodes": [{"frame": 0, "dx": 0, "dy": 0, "radius": 48, "dmgPct": 60, "vfxMode": 4, "vfxUnit": "34", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 6}, {"frame": 0, "dx": 0, "dy": 0, "radius": 46, "dmgPct": 70, "vfxMode": 5, "vfxUnit": "Terran Marine", "vfxDur": 12, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 2, "dx": 36, "dy": 0, "radius": 46, "dmgPct": 70, "vfxMode": 5, "vfxUnit": "Terran Marine", "vfxDur": 12, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 4, "dx": 72, "dy": 0, "radius": 46, "dmgPct": 70, "vfxMode": 5, "vfxUnit": "Terran Marine", "vfxDur": 12, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 6, "dx": 108, "dy": 0, "radius": 46, "dmgPct": 70, "vfxMode": 5, "vfxUnit": "Terran Marine", "vfxDur": 12, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 8, "dx": 144, "dy": 0, "radius": 46, "dmgPct": 70, "vfxMode": 5, "vfxUnit": "Terran Marine", "vfxDur": 12, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 10, "dx": 180, "dy": 0, "radius": 46, "dmgPct": 70, "vfxMode": 5, "vfxUnit": "Terran Marine", "vfxDur": 12, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 204, "dy": 24, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 156, "dy": 24, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 204, "dy": -24, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 156, "dy": -24, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 228, "dy": 48, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 132, "dy": 48, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 228, "dy": -48, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 132, "dy": -48, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 252, "dy": 72, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 108, "dy": 72, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 252, "dy": -72, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 108, "dy": -72, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "78", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 12, "dx": 180, "dy": 0, "radius": 96, "dmgPct": 190, "vfxMode": 2, "vfxUnit": "Protoss Corsair", "vfxDur": 0, "ccType": 1, "ccVal": 24, "sound": 1}, {"frame": 15, "dx": 252, "dy": 0, "radius": 44, "dmgPct": 85, "vfxMode": 5, "vfxUnit": "Terran Marine", "vfxDur": 14, "ccType": 3, "ccVal": 40, "sound": 3}, {"frame": 15, "dx": 231, "dy": 51, "radius": 44, "dmgPct": 85, "vfxMode": 5, "vfxUnit": "Terran Marine", "vfxDur": 14, "ccType": 3, "ccVal": 40, "sound": 0}, {"frame": 15, "dx": 180, "dy": 72, "radius": 44, "dmgPct": 85, "vfxMode": 5, "vfxUnit": "Terran Marine", "vfxDur": 14, "ccType": 3, "ccVal": 40, "sound": 0}, {"frame": 15, "dx": 129, "dy": 51, "radius": 44, "dmgPct": 85, "vfxMode": 5, "vfxUnit": "Terran Marine", "vfxDur": 14, "ccType": 3, "ccVal": 40, "sound": 0}, {"frame": 15, "dx": 108, "dy": 0, "radius": 44, "dmgPct": 85, "vfxMode": 5, "vfxUnit": "Terran Marine", "vfxDur": 14, "ccType": 3, "ccVal": 40, "sound": 0}, {"frame": 15, "dx": 129, "dy": -51, "radius": 44, "dmgPct": 85, "vfxMode": 5, "vfxUnit": "Terran Marine", "vfxDur": 14, "ccType": 3, "ccVal": 40, "sound": 0}, {"frame": 15, "dx": 180, "dy": -72, "radius": 44, "dmgPct": 85, "vfxMode": 5, "vfxUnit": "Terran Marine", "vfxDur": 14, "ccType": 3, "ccVal": 40, "sound": 0}, {"frame": 15, "dx": 231, "dy": -51, "radius": 44, "dmgPct": 85, "vfxMode": 5, "vfxUnit": "Terran Marine", "vfxDur": 14, "ccType": 3, "ccVal": 40, "sound": 0}]}, {"id": "METEOR", "name": "메테오 2단 폭발", "cooldown": 120, "nodes": [{"frame": 0, "dx": 0, "dy": 0, "radius": 96, "dmgPct": 0, "vfxMode": 3, "vfxUnit": "Scanner Sweep", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 5}, {"frame": 14, "dx": 0, "dy": 0, "radius": 0, "dmgPct": 0, "vfxMode": 4, "vfxUnit": "26", "vfxDur": 6, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 20, "dx": 0, "dy": 0, "radius": 96, "dmgPct": 250, "vfxMode": 1, "vfxUnit": "Nuclear Missile", "vfxDur": 0, "ccType": 1, "ccVal": 32, "sound": 1}, {"frame": 28, "dx": 86, "dy": 0, "radius": 52, "dmgPct": 120, "vfxMode": 4, "vfxUnit": "26", "vfxDur": 4, "ccType": 3, "ccVal": 48, "sound": 2}, {"frame": 34, "dx": 102, "dy": 59, "radius": 44, "dmgPct": 90, "vfxMode": 1, "vfxUnit": "Terran Battlecruiser", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 3}, {"frame": 28, "dx": 43, "dy": 74, "radius": 52, "dmgPct": 120, "vfxMode": 4, "vfxUnit": "26", "vfxDur": 4, "ccType": 3, "ccVal": 48, "sound": 0}, {"frame": 34, "dx": 0, "dy": 118, "radius": 44, "dmgPct": 90, "vfxMode": 1, "vfxUnit": "Terran Battlecruiser", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 28, "dx": -43, "dy": 74, "radius": 52, "dmgPct": 120, "vfxMode": 4, "vfxUnit": "26", "vfxDur": 4, "ccType": 3, "ccVal": 48, "sound": 0}, {"frame": 34, "dx": -102, "dy": 59, "radius": 44, "dmgPct": 90, "vfxMode": 1, "vfxUnit": "Terran Battlecruiser", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 28, "dx": -86, "dy": 0, "radius": 52, "dmgPct": 120, "vfxMode": 4, "vfxUnit": "26", "vfxDur": 4, "ccType": 3, "ccVal": 48, "sound": 0}, {"frame": 34, "dx": -102, "dy": -59, "radius": 44, "dmgPct": 90, "vfxMode": 1, "vfxUnit": "Terran Battlecruiser", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 28, "dx": -43, "dy": -74, "radius": 52, "dmgPct": 120, "vfxMode": 4, "vfxUnit": "26", "vfxDur": 4, "ccType": 3, "ccVal": 48, "sound": 0}, {"frame": 34, "dx": 0, "dy": -118, "radius": 44, "dmgPct": 90, "vfxMode": 1, "vfxUnit": "Terran Battlecruiser", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 0}, {"frame": 28, "dx": 43, "dy": -74, "radius": 52, "dmgPct": 120, "vfxMode": 4, "vfxUnit": "26", "vfxDur": 4, "ccType": 3, "ccVal": 48, "sound": 0}, {"frame": 34, "dx": 102, "dy": -59, "radius": 44, "dmgPct": 90, "vfxMode": 1, "vfxUnit": "Terran Battlecruiser", "vfxDur": 0, "ccType": 0, "ccVal": 0, "sound": 0}]}]};
 let curSkillIdx = 0;
 let selNodeIdx = 0;
 let curFrame = 0;
@@ -340,7 +340,6 @@ let linkedFileName = "";
 let isDirty = false;
 let toastTimer = null;
 
-// 시뮬레이터용 더미 적군 & 이펙트 파티클
 let dummies = [];
 let activeEffects = [];
 let floatTexts = [];
@@ -348,15 +347,16 @@ let triggeredSet = new Set();
 
 function resetDummies() {
   dummies = [
-    { x: 0,    y: 0,    hp: 500, maxHp: 500, stun: 0, slow: 0 },
-    { x: 80,   y: 0,    hp: 500, maxHp: 500, stun: 0, slow: 0 },
-    { x: -80,  y: 0,    hp: 500, maxHp: 500, stun: 0, slow: 0 },
-    { x: 0,    y: 80,   hp: 500, maxHp: 500, stun: 0, slow: 0 },
-    { x: 0,    y: -80,  hp: 500, maxHp: 500, stun: 0, slow: 0 },
-    { x: 85,   y: 85,   hp: 500, maxHp: 500, stun: 0, slow: 0 },
-    { x: -85,  y: -85,  hp: 500, maxHp: 500, stun: 0, slow: 0 },
-    { x: 160,  y: 0,    hp: 500, maxHp: 500, stun: 0, slow: 0 },
-    { x: 210,  y: 0,    hp: 500, maxHp: 500, stun: 0, slow: 0 }
+    { x: 0,    y: 0,    hp: 800, maxHp: 800, stun: 0, slow: 0 },
+    { x: 75,   y: 0,    hp: 800, maxHp: 800, stun: 0, slow: 0 },
+    { x: -75,  y: 0,    hp: 800, maxHp: 800, stun: 0, slow: 0 },
+    { x: 0,    y: 75,   hp: 800, maxHp: 800, stun: 0, slow: 0 },
+    { x: 0,    y: -75,  hp: 800, maxHp: 800, stun: 0, slow: 0 },
+    { x: 85,   y: 85,   hp: 800, maxHp: 800, stun: 0, slow: 0 },
+    { x: -85,  y: -85,  hp: 800, maxHp: 800, stun: 0, slow: 0 },
+    { x: 180,  y: 0,    hp: 800, maxHp: 800, stun: 0, slow: 0 },
+    { x: 180,  y: 65,   hp: 800, maxHp: 800, stun: 0, slow: 0 },
+    { x: 235,  y: -45,  hp: 800, maxHp: 800, stun: 0, slow: 0 }
   ];
   activeEffects = [];
   floatTexts = [];
@@ -373,7 +373,7 @@ function showToast(msg) {
 
 function updateFileBadge() {
   const el = document.getElementById('fileBadge');
-  const base = linkedFileName || '샘플 프리셋 (미연결)';
+  const base = linkedFileName || 'v2 샘플 프리셋 (미연결)';
   if (isDirty) { el.className = 'file-badge dirty'; el.textContent = `● ${base} (수정됨)`; }
   else if (fileHandle) { el.className = 'file-badge linked'; el.textContent = `✓ ${base} (연결됨)`; }
   else { el.className = 'file-badge'; el.textContent = base; }
@@ -385,22 +385,25 @@ function getCurSkill() { return state.skills[curSkillIdx]; }
 function getMaxFrame() {
   const sk = getCurSkill();
   let m = 48;
-  sk.nodes.forEach(n => { if (n.frame + 18 > m) m = n.frame + 18; });
+  sk.nodes.forEach(n => {
+    const endF = n.frame + (n.vfxDur || 0) + 16;
+    if (endF > m) m = endF;
+  });
   return Math.min(240, Math.ceil(m / 12) * 12);
 }
 
 function getVfxVisual(nd) {
-  const found = VFX_PRESETS.find(p => p.mode === nd.vfxMode && p.unit === nd.vfxUnit);
+  const uStr = String(nd.vfxUnit ?? '');
+  const found = VFX_PRESETS.find(p => p.mode === nd.vfxMode && p.unit === uStr);
   if (found) return found;
-  if (nd.vfxMode === 3) return { color: '#38bdf8', ring: true, label: '스캐너 스윕' };
-  if (nd.vfxMode === 2) return { color: '#22d3ee', ring: false, label: `환상: ${nd.vfxUnit}` };
-  if (nd.vfxMode === 1) return { color: '#f97316', ring: false, label: `사망: ${nd.vfxUnit}` };
-  return { color: '#94a3b8', ring: false, label: '판정 전용' };
+  if (nd.vfxMode === 5) return { color: '#f8fafc', shape: 'clone', label: `분신: ${uStr}` };
+  if (nd.vfxMode === 4) return { color: '#7dd3fc', shape: 'orb',   label: `오브#${uStr}` };
+  if (nd.vfxMode === 3) return { color: '#0ea5e9', shape: 'ring',  label: '스캔' };
+  if (nd.vfxMode === 2) return { color: '#22d3ee', shape: 'burst', label: `환상:${uStr}` };
+  if (nd.vfxMode === 1) return { color: '#f97316', shape: 'burst', label: `사망:${uStr}` };
+  return { color: '#94a3b8', shape: 'none', label: '판정' };
 }
 
-// =========================================================
-// 렌더링
-// =========================================================
 function renderAll() {
   updateFileBadge();
   renderSkillList();
@@ -442,7 +445,6 @@ function renderTimeline() {
   slider.value = curFrame;
   document.getElementById('frameReadout').textContent = `Frame ${curFrame} (${(curFrame / 24).toFixed(2)}s)`;
 
-  // 눈금자
   const ruler = document.getElementById('tlRuler');
   let rHtml = `<div style="position:absolute;left:0;width:${LANE_LABEL_W}px;height:100%;border-right:1px solid #2d3748;font-size:10px;color:#718096;padding:4px 6px;">노드 / 이펙트</div>`;
   const laneW = Math.max(200, ruler.clientWidth - LANE_LABEL_W);
@@ -452,21 +454,22 @@ function renderTimeline() {
   }
   ruler.innerHTML = rHtml;
 
-  // 행 목록
   const rowsEl = document.getElementById('tlRows');
   rowsEl.innerHTML = sk.nodes.map((nd, idx) => {
     const vis = getVfxVisual(nd);
     const pct = (nd.frame / maxF) * 100;
+    const durPct = ((nd.vfxDur || 0) / maxF) * 100;
     const selCls = idx === selNodeIdx ? ' selected' : '';
-    const shortU = nd.vfxMode === 0 ? '판정만' : (nd.vfxUnit || '없음').replace(/^(Terran |Protoss |Zerg )/, '');
+    const shortLabel = vis.label.replace(/^[^ ]+ /, '').slice(0, 14);
     return `
       <div class="tl-row${selCls}" onclick="selectNode(${idx})">
-        <div class="tl-row-label" title="#${idx} ${shortU}">#${idx} ${escapeHtml(shortU)} (${nd.frame}f)</div>
+        <div class="tl-row-label" title="#${idx} ${vis.label}">#${idx} ${escapeHtml(shortLabel)} (${nd.frame}f)</div>
         <div class="tl-row-lane" onmousedown="startTimelineDrag(event, ${idx})">
-          <div class="tl-dot" style="left:${pct}%; background:${vis.color};" title="드래그해 프레임 변경"></div>
+          ${durPct > 0 ? `<div class="tl-bar" style="left:${pct}%; width:${durPct}%; background:${vis.color};"></div>` : ''}
+          <div class="tl-dot" style="left:${pct}%; background:${vis.color};" title="드래그해 프레임 이동"></div>
         </div>
       </div>`;
-  }).join('') || '<div class="hint" style="padding:12px;">캔버스를 클릭하거나 좌측 패턴 생성기로 노드를 추가하세요.</div>';
+  }).join('') || '<div class="hint" style="padding:12px;">캔버스를 클릭하거나 패턴 생성기로 노드를 추가하세요.</div>';
 
   updatePlayhead();
 }
@@ -475,8 +478,7 @@ function updatePlayhead() {
   const maxF = getMaxFrame();
   const wrap = document.getElementById('tlTrackWrap');
   const laneW = Math.max(200, wrap.clientWidth - LANE_LABEL_W);
-  const ph = document.getElementById('tlPlayhead');
-  ph.style.left = (LANE_LABEL_W + (curFrame / maxF) * laneW) + 'px';
+  document.getElementById('tlPlayhead').style.left = (LANE_LABEL_W + (curFrame / maxF) * laneW) + 'px';
   document.getElementById('frameReadout').textContent = `Frame ${curFrame} (${(curFrame / 24).toFixed(2)}s)`;
   document.getElementById('frameSlider').value = curFrame;
 }
@@ -490,13 +492,16 @@ function renderInspector() {
     return;
   }
 
-  const matchedPreset = VFX_PRESETS.find(p => p.mode === nd.vfxMode && p.unit === nd.vfxUnit);
-  const presetVal = matchedPreset ? matchedPreset.key : 'CUSTOM';
+  const uStr = String(nd.vfxUnit ?? '');
+  const matched = VFX_PRESETS.find(p => p.mode === nd.vfxMode && p.unit === uStr);
+  const presetVal = matched ? matched.key : 'CUSTOM';
 
-  const modeBadge = nd.vfxMode === 1 ? 'CreateUnit → cu.order = 0 (사망 모션)'
-    : nd.vfxMode === 2 ? 'CreateUnit → 환상(0x40000000) → 사망'
+  const modeHint = nd.vfxMode === 4 ? 'Scanner Sweep 스프라이트 스왑 (오브 유지 → 폭발)'
+    : nd.vfxMode === 5 ? '순백(Warp Flash) → 반투명(Shadow) → 깔끔 소멸'
+    : nd.vfxMode === 1 ? 'CreateUnit → 즉시 사망 모션'
+    : nd.vfxMode === 2 ? 'CreateUnit → 환상 플래그 → 푸른 폭발'
     : nd.vfxMode === 3 ? 'CreateUnit("Scanner Sweep")'
-    : '이펙트 없음 (데미지/CC 판정 전용)';
+    : '투명 데미지/CC 판정 전용';
 
   box.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
@@ -509,42 +514,43 @@ function renderInspector() {
 
     <div class="row2">
       <div class="field"><label>발동 프레임</label><input type="number" min="0" max="240" value="${nd.frame}" oninput="updateNodeNum('frame', this.value)"></div>
-      <div class="field"><label>타격 반경 (px)</label><input type="number" min="0" max="300" step="4" value="${nd.radius}" oninput="updateNodeNum('radius', this.value)"></div>
+      <div class="field"><label>유지 시간 (vfxDur)</label><input type="number" min="0" max="120" value="${nd.vfxDur || 0}" oninput="updateNodeNum('vfxDur', this.value)"></div>
     </div>
     <div class="row2">
       <div class="field"><label>오프셋 dx (px)</label><input type="number" step="4" value="${nd.dx}" oninput="updateNodeNum('dx', this.value)"></div>
       <div class="field"><label>오프셋 dy (px)</label><input type="number" step="4" value="${nd.dy}" oninput="updateNodeNum('dy', this.value)"></div>
     </div>
-
-    <div class="field">
-      <label>공격력 계수 (%) <span style="color:#63b3ed">0 = 경고 장판</span></label>
-      <input type="number" min="0" max="5000" step="10" value="${nd.dmgPct}" oninput="updateNodeNum('dmgPct', this.value)">
+    <div class="row2">
+      <div class="field"><label>타격 반경 (px)</label><input type="number" min="0" max="300" step="4" value="${nd.radius}" oninput="updateNodeNum('radius', this.value)"></div>
+      <div class="field"><label>공격력 계수 (%)</label><input type="number" min="0" max="5000" step="10" value="${nd.dmgPct}" oninput="updateNodeNum('dmgPct', this.value)"></div>
     </div>
 
     <hr style="border-color:#2d3748; width:100%; margin:4px 0;">
 
     <div class="field">
-      <label>스타크래프트 이펙트 프리셋</label>
+      <label>스타크래프트 이펙트 프리셋 (v2)</label>
       <select onchange="applyVfxPreset(this.value)">
         ${VFX_PRESETS.map(p => `<option value="${p.key}" ${p.key === presetVal ? 'selected' : ''}>${p.label}</option>`).join('')}
-        <option value="CUSTOM" ${presetVal === 'CUSTOM' ? 'selected' : ''}>✏️ 커스텀 유닛 직접 입력</option>
+        <option value="CUSTOM" ${presetVal === 'CUSTOM' ? 'selected' : ''}>✏️ 커스텀 직접 입력</option>
       </select>
-      <span class="vfx-tag">${modeBadge}</span>
+      <span class="vfx-tag">${modeHint}</span>
     </div>
 
     <div class="row2">
       <div class="field">
-        <label>VFX 방식</label>
+        <label>VFX 모드</label>
         <select onchange="updateNodeNum('vfxMode', this.value)">
-          <option value="1" ${nd.vfxMode === 1 ? 'selected' : ''}>1: 사망 모션</option>
+          <option value="4" ${nd.vfxMode === 4 ? 'selected' : ''}>4: 무기 오브/스프라이트</option>
+          <option value="5" ${nd.vfxMode === 5 ? 'selected' : ''}>5: 순백→반투명 분신</option>
+          <option value="1" ${nd.vfxMode === 1 ? 'selected' : ''}>1: 사망 폭발</option>
           <option value="2" ${nd.vfxMode === 2 ? 'selected' : ''}>2: 환상 폭발</option>
           <option value="3" ${nd.vfxMode === 3 ? 'selected' : ''}>3: 스캐너 스윕</option>
           <option value="0" ${nd.vfxMode === 0 ? 'selected' : ''}>0: 없음</option>
         </select>
       </div>
       <div class="field">
-        <label>스타 유닛명/ID</label>
-        <input value="${escapeAttr(nd.vfxUnit || '')}" placeholder="Terran Wraith" onchange="updateNodeStr('vfxUnit', this.value)">
+        <label>${nd.vfxMode === 4 ? 'Weapon ID (숫자)' : '스타 유닛명'}</label>
+        <input value="${escapeAttr(uStr)}" onchange="updateNodeStr('vfxUnit', this.value)">
       </div>
     </div>
 
@@ -572,24 +578,23 @@ function renderInspector() {
 
 function renderEpsSnippet() {
   const sk = getCurSkill();
-  const code = [
+  document.getElementById('epsSnippet').textContent = [
     `import SkillEngine as sk;`,
     `import skillLoader as skData;`,
     ``,
-    `// [${sk.name}] 시전 (쿨타임 ${sk.cooldown}f = ${(sk.cooldown/24).toFixed(1)}초)`,
+    `// [${sk.name}] 기본 시전`,
     `sk.castAt(cp, targetX, targetY, skData.SKILL_${sk.id}, heroAtk);`,
     ``,
-    `// 또는 내 영웅(epd) 제자리 시전:`,
-    `// sk.castOnUnit(cp, heroEpd, skData.SKILL_${sk.id}, heroAtk);`,
+    `// 방향 회전 시전 (dir32: 0=동, 8=남, 16=서, 24=북)`,
+    `// sk.castDirected(cp, x, y, dir32, skData.SKILL_${sk.id}, heroAtk);`,
     ``,
-    `// afterTriggerExec()에 딱 1줄:`,
-    `// sk.update();`
+    `// 영웅이 바라보는 방향으로 제자리 시전`,
+    `// sk.castOnUnit(cp, heroEpd, skData.SKILL_${sk.id}, heroAtk);`
   ].join('\n');
-  document.getElementById('epsSnippet').textContent = code;
 }
 
 // =========================================================
-// 캔버스 드로잉 & 시뮬레이션
+// 캔버스 드로잉 & 시뮬레이션 (오브 유지 + 분신 페이드 + 폭발)
 // =========================================================
 const canvas = document.getElementById('skillCanvas');
 const ctx = canvas.getContext('2d');
@@ -605,51 +610,39 @@ window.addEventListener('resize', resizeCanvas);
 function drawCanvas() {
   const W = canvas.width, H = canvas.height;
   const cx = Math.floor(W / 2), cy = Math.floor(H / 2);
-
   ctx.clearRect(0, 0, W, H);
 
-  // 32px 스타 타일 격자
   if (document.getElementById('chkGrid').checked) {
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
     ctx.lineWidth = 1;
-    for (let x = cx % 32; x < W; x += 32) {
-      ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke();
-    }
-    for (let y = cy % 32; y < H; y += 32) {
-      ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke();
-    }
+    for (let x = cx % 32; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke(); }
+    for (let y = cy % 32; y < H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke(); }
   }
 
-  // 중심 십자선 (시전자 위치)
-  ctx.strokeStyle = 'rgba(99, 179, 237, 0.25)';
+  ctx.strokeStyle = 'rgba(99, 179, 237, 0.22)';
   ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
 
-  // 시전자 마커
   ctx.fillStyle = '#38bdf8';
-  ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#e2e8f0';
+  ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#94a3b8';
   ctx.font = '10px Malgun Gothic';
-  ctx.fillText('시전 중심(0,0)', cx + 10, cy - 6);
+  ctx.fillText('중심(0,0)', cx + 9, cy - 5);
 
   // 더미 적군
   if (document.getElementById('chkDummies').checked) {
     dummies.forEach(d => {
       const x = cx + d.x, y = cy + d.y;
       ctx.fillStyle = d.hp <= 0 ? '#475569' : (d.stun > 0 ? '#60a5fa' : (d.slow > 0 ? '#4ade80' : '#f87171'));
-      ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5; ctx.stroke();
-
-      // HP 바
-      const bw = 28;
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(x - bw/2, y - 16, bw, 4);
+      ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+      const bw = 26;
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(x - bw/2, y - 14, bw, 3);
       ctx.fillStyle = d.hp > 0 ? '#22c55e' : '#ef4444';
-      ctx.fillRect(x - bw/2, y - 16, bw * Math.max(0, d.hp / d.maxHp), 4);
+      ctx.fillRect(x - bw/2, y - 14, bw * Math.max(0, d.hp / d.maxHp), 3);
     });
   }
 
-  // 배치된 노드 표시
+  // 배치된 노드 (편집 가이드)
   const sk = getCurSkill();
   const showAll = document.getElementById('chkAllNodes').checked;
   sk.nodes.forEach((nd, idx) => {
@@ -659,15 +652,13 @@ function drawCanvas() {
 
     const x = cx + nd.dx, y = cy + nd.dy;
     const vis = getVfxVisual(nd);
-    const alpha = isSel ? 0.9 : (isNow ? 0.75 : 0.28);
 
-    // 반경 원
-    if (nd.radius > 0) {
+    if (nd.radius > 0 && (isSel || !isPlaying)) {
       ctx.save();
-      ctx.globalAlpha = isSel ? 0.22 : (isNow ? 0.16 : 0.07);
+      ctx.globalAlpha = isSel ? 0.18 : 0.05;
       ctx.fillStyle = vis.color;
       ctx.beginPath(); ctx.arc(x, y, nd.radius, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = alpha;
+      ctx.globalAlpha = isSel ? 0.85 : 0.22;
       ctx.strokeStyle = isSel ? '#ffffff' : vis.color;
       ctx.lineWidth = isSel ? 2 : 1;
       if (nd.dmgPct === 0) ctx.setLineDash([4, 4]);
@@ -675,42 +666,60 @@ function drawCanvas() {
       ctx.restore();
     }
 
-    // 중심점
-    ctx.fillStyle = vis.color;
-    ctx.beginPath(); ctx.arc(x, y, isSel ? 6 : 4, 0, Math.PI * 2); ctx.fill();
-    if (isSel) {
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    if (!isPlaying || isSel) {
+      ctx.fillStyle = vis.color;
+      ctx.beginPath(); ctx.arc(x, y, isSel ? 5 : 3, 0, Math.PI * 2); ctx.fill();
+      if (isSel) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
     }
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = '10px Consolas';
-    ctx.fillText(`#${idx}(${nd.frame}f)`, x + 8, y + 3);
   });
 
-  // 재생 중 이펙트 애니메이션
+  // 재생 중 고퀄 이펙트 (오브 / 분신 / 폭발 / 스캔)
   activeEffects.forEach(ef => {
-    const p = ef.age / ef.maxAge;
     const x = cx + ef.dx, y = cy + ef.dy;
     ctx.save();
-    ctx.globalAlpha = Math.max(0, 1 - p);
-    if (ef.ring) {
-      ctx.strokeStyle = ef.color;
-      ctx.lineWidth = 3;
+    if (ef.shape === 'clone') {
+      const half = Math.floor(ef.maxAge / 2);
+      const isFaded = ef.age >= half;
+      const alpha = isFaded ? Math.max(0.15, 1 - (ef.age - half) / Math.max(1, half)) : 0.95;
+      ctx.globalAlpha = alpha;
+      // 순백 실루엣 -> 어두운 반투명 잔상
+      ctx.fillStyle = isFaded ? '#64748b' : '#ffffff';
+      ctx.shadowColor = isFaded ? '#38bdf8' : '#ffffff';
+      ctx.shadowBlur = isFaded ? 4 : 14;
+      ctx.beginPath(); ctx.arc(x, y - 5, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(x - 5, y, 10, 11);
+    } else if (ef.shape === 'orb') {
+      const p = ef.age / ef.maxAge;
+      ctx.globalAlpha = p < 0.8 ? 0.95 : Math.max(0, (1 - p) * 5);
+      const r = p > 0.78 ? 16 + (p - 0.78) * 65 : 13;
+      const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.45, ef.color);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    } else if (ef.shape === 'ring') {
+      const p = ef.age / ef.maxAge;
+      ctx.globalAlpha = Math.max(0, 1 - p);
+      ctx.strokeStyle = ef.color; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(x, y, ef.radius * (0.4 + p * 0.65), 0, Math.PI * 2); ctx.stroke();
     } else {
-      const grad = ctx.createRadialGradient(x, y, 2, x, y, Math.max(8, ef.radius * (0.5 + p * 0.7)));
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.4, ef.color);
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath(); ctx.arc(x, y, Math.max(8, ef.radius * (0.5 + p * 0.7)), 0, Math.PI * 2); ctx.fill();
+      const p = ef.age / ef.maxAge;
+      ctx.globalAlpha = Math.max(0, 1 - p);
+      const r = Math.max(14, ef.radius * (0.45 + p * 0.65));
+      const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.4, ef.color);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   });
 
-  // 플로팅 데미지/CC 텍스트
   floatTexts.forEach(ft => {
     ctx.save();
-    ctx.globalAlpha = Math.max(0, 1 - ft.age / 24);
+    ctx.globalAlpha = Math.max(0, 1 - ft.age / 22);
     ctx.font = 'bold 12px Malgun Gothic';
     ctx.fillStyle = ft.color;
     ctx.fillText(ft.text, cx + ft.x - 14, cy + ft.y - ft.age * 1.1);
@@ -729,9 +738,13 @@ function triggerFrameNodes(frame) {
 
     const vis = getVfxVisual(nd);
     if (nd.vfxMode !== 0) {
+      const dur = nd.vfxDur || 0;
+      const maxAge = vis.shape === 'clone' ? Math.max(8, dur || 12)
+        : vis.shape === 'orb' ? Math.max(8, dur + 5)
+        : vis.shape === 'ring' ? 18 : 12;
       activeEffects.push({
         dx: nd.dx, dy: nd.dy, radius: Math.max(24, nd.radius),
-        color: vis.color, ring: vis.ring, age: 0, maxAge: vis.ring ? 18 : 12
+        color: vis.color, shape: vis.shape, age: 0, maxAge
       });
     }
 
@@ -739,23 +752,22 @@ function triggerFrameNodes(frame) {
     if (nd.radius > 0 && (dmg > 0 || nd.ccType > 0)) {
       dummies.forEach(d => {
         if (d.hp <= 0) return;
-        const dist = Math.hypot(d.x - nd.dx, d.y - nd.dy);
-        if (dist <= nd.radius) {
+        if (Math.hypot(d.x - nd.dx, d.y - nd.dy) <= nd.radius) {
           if (dmg > 0) {
             d.hp = Math.max(0, d.hp - dmg);
             floatTexts.push({ x: d.x, y: d.y - 12, text: `-${dmg}`, color: '#fde047', age: 0 });
           }
           if (nd.ccType === 1 && nd.ccVal > 0) {
             d.stun = Math.max(d.stun, nd.ccVal);
-            floatTexts.push({ x: d.x, y: d.y - 26, text: 'STUN!', color: '#60a5fa', age: 0 });
+            floatTexts.push({ x: d.x, y: d.y - 26, text: '기절', color: '#60a5fa', age: 0 });
           } else if (nd.ccType === 2 && nd.ccVal > 0) {
             d.slow = Math.max(d.slow, nd.ccVal);
-            floatTexts.push({ x: d.x, y: d.y - 26, text: 'SLOW', color: '#4ade80', age: 0 });
+            floatTexts.push({ x: d.x, y: d.y - 26, text: '둔화', color: '#4ade80', age: 0 });
           } else if (nd.ccType === 3 && nd.ccVal > 0) {
             const oDist = Math.hypot(d.x, d.y) || 1;
             d.x += Math.round((d.x / oDist) * nd.ccVal);
             d.y += Math.round((d.y / oDist) * nd.ccVal);
-            floatTexts.push({ x: d.x, y: d.y - 26, text: 'KNOCKBACK', color: '#fb923c', age: 0 });
+            floatTexts.push({ x: d.x, y: d.y - 26, text: '넉백', color: '#fb923c', age: 0 });
           }
         }
       });
@@ -768,19 +780,15 @@ function stepSimulation() {
   activeEffects.forEach(e => e.age++);
   activeEffects = activeEffects.filter(e => e.age < e.maxAge);
   floatTexts.forEach(f => f.age++);
-  floatTexts = floatTexts.filter(f => f.age < 24);
+  floatTexts = floatTexts.filter(f => f.age < 22);
   dummies.forEach(d => { if (d.stun > 0) d.stun--; if (d.slow > 0) d.slow--; });
 
   curFrame++;
-  const maxF = getMaxFrame();
-  if (curFrame > maxF) {
+  if (curFrame > getMaxFrame()) {
     if (document.getElementById('chkLoop').checked) {
-      curFrame = 0;
-      triggeredSet.clear();
-      resetDummies();
+      curFrame = 0; triggeredSet.clear(); resetDummies();
     } else {
-      stopPlay();
-      return;
+      stopPlay(); return;
     }
   }
   updatePlayhead();
@@ -789,74 +797,52 @@ function stepSimulation() {
 
 function togglePlay() {
   if (isPlaying) {
-    isPlaying = false;
-    clearInterval(playTimer);
+    isPlaying = false; clearInterval(playTimer);
     document.getElementById('btnPlay').textContent = '▶ 재생 (Space)';
   } else {
     if (curFrame === 0) { triggeredSet.clear(); resetDummies(); }
     isPlaying = true;
     document.getElementById('btnPlay').textContent = '⏸ 일시정지 (Space)';
-    playTimer = setInterval(stepSimulation, Math.round(1000 / 24)); // StarCraft 24fps
+    playTimer = setInterval(stepSimulation, Math.round(1000 / 24));
   }
 }
 
 function stopPlay() {
-  isPlaying = false;
-  clearInterval(playTimer);
+  isPlaying = false; clearInterval(playTimer);
   document.getElementById('btnPlay').textContent = '▶ 재생 (Space)';
-  curFrame = 0;
-  triggeredSet.clear();
-  activeEffects = [];
-  floatTexts = [];
-  updatePlayhead();
-  drawCanvas();
+  curFrame = 0; triggeredSet.clear(); activeEffects = []; floatTexts = [];
+  updatePlayhead(); drawCanvas();
 }
 
 function seekFrame(f) {
   curFrame = Math.max(0, Math.min(getMaxFrame(), f));
   triggeredSet.clear();
-  updatePlayhead();
-  drawCanvas();
+  updatePlayhead(); drawCanvas();
 }
 
-// =========================================================
-// 캔버스 마우스 상호작용 (클릭 추가 / 드래그 이동)
-// =========================================================
 canvas.addEventListener('mousedown', e => {
   const rect = canvas.getBoundingClientRect();
-  const mx = e.clientX - rect.left;
-  const my = e.clientY - rect.top;
-  const dx = Math.round(mx - canvas.width / 2);
-  const dy = Math.round(my - canvas.height / 2);
-
+  const dx = Math.round(e.clientX - rect.left - canvas.width / 2);
+  const dy = Math.round(e.clientY - rect.top - canvas.height / 2);
   const sk = getCurSkill();
-  // 기존 노드 클릭 검사
+
   for (let i = sk.nodes.length - 1; i >= 0; i--) {
-    const nd = sk.nodes[i];
-    if (Math.hypot(dx - nd.dx, dy - nd.dy) <= 12) {
-      selNodeIdx = i;
-      dragNodeIdx = i;
-      renderAll();
-      return;
+    if (Math.hypot(dx - sk.nodes[i].dx, dy - sk.nodes[i].dy) <= 12) {
+      selNodeIdx = i; dragNodeIdx = i; renderAll(); return;
     }
   }
-
-  // 빈 곳 클릭 -> 새 노드 추가
   const ref = sk.nodes[selNodeIdx];
   sk.nodes.push({
-    frame: curFrame,
-    dx, dy,
-    radius: ref ? ref.radius : 48,
+    frame: curFrame, dx, dy,
+    radius: ref ? ref.radius : 44,
     dmgPct: ref ? ref.dmgPct : 100,
-    vfxMode: ref ? ref.vfxMode : 1,
-    vfxUnit: ref ? ref.vfxUnit : "Terran Wraith",
-    ccType: 0, ccVal: 0,
-    sound: ref ? ref.sound : 2
+    vfxMode: ref ? ref.vfxMode : 4,
+    vfxUnit: ref ? ref.vfxUnit : "78",
+    vfxDur: ref ? (ref.vfxDur || 0) : 8,
+    ccType: 0, ccVal: 0, sound: ref ? ref.sound : 0
   });
-  selNodeIdx = sk.nodes.length - 1;
-  dragNodeIdx = selNodeIdx;
-  markDirty();
-  renderAll();
+  selNodeIdx = sk.nodes.length - 1; dragNodeIdx = selNodeIdx;
+  markDirty(); renderAll();
 });
 
 canvas.addEventListener('mousemove', e => {
@@ -864,332 +850,206 @@ canvas.addEventListener('mousemove', e => {
   const dx = Math.round(e.clientX - rect.left - canvas.width / 2);
   const dy = Math.round(e.clientY - rect.top - canvas.height / 2);
   document.getElementById('canvasHud').textContent = `dx: ${dx}, dy: ${dy} | 1타일 = 32px`;
-
   if (dragNodeIdx >= 0) {
     const nd = getCurSkill().nodes[dragNodeIdx];
-    if (nd) {
-      nd.dx = dx; nd.dy = dy;
-      markDirty();
-      renderInspector();
-      drawCanvas();
-    }
+    if (nd) { nd.dx = dx; nd.dy = dy; markDirty(); renderInspector(); drawCanvas(); }
   }
 });
 
-window.addEventListener('mouseup', () => {
-  dragNodeIdx = -1;
-  dragTlIdx = -1;
-});
+window.addEventListener('mouseup', () => { dragNodeIdx = -1; dragTlIdx = -1; });
+window.addEventListener('mousemove', e => { if (dragTlIdx >= 0) updateTlDrag(e); });
 
 function handleRulerClick(e) {
   const rect = document.getElementById('tlRuler').getBoundingClientRect();
   const x = e.clientX - rect.left - LANE_LABEL_W;
   if (x < 0) return;
-  const laneW = Math.max(200, rect.width - LANE_LABEL_W);
-  seekFrame(Math.round((x / laneW) * getMaxFrame()));
+  seekFrame(Math.round((x / Math.max(200, rect.width - LANE_LABEL_W)) * getMaxFrame()));
 }
-
-function startTimelineDrag(e, idx) {
-  e.stopPropagation();
-  selNodeIdx = idx;
-  dragTlIdx = idx;
-  updateTlDrag(e);
-  renderAll();
-}
-
-window.addEventListener('mousemove', e => {
-  if (dragTlIdx >= 0) updateTlDrag(e);
-});
-
+function startTimelineDrag(e, idx) { e.stopPropagation(); selNodeIdx = idx; dragTlIdx = idx; updateTlDrag(e); renderAll(); }
 function updateTlDrag(e) {
   const rect = document.getElementById('tlRuler').getBoundingClientRect();
-  const laneW = Math.max(200, rect.width - LANE_LABEL_W);
-  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left - LANE_LABEL_W) / laneW));
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left - LANE_LABEL_W) / Math.max(200, rect.width - LANE_LABEL_W)));
   const nd = getCurSkill().nodes[dragTlIdx];
-  if (nd) {
-    nd.frame = Math.round(ratio * getMaxFrame());
-    markDirty();
-    renderTimeline();
-    renderInspector();
-    drawCanvas();
-  }
+  if (nd) { nd.frame = Math.round(ratio * getMaxFrame()); markDirty(); renderTimeline(); renderInspector(); drawCanvas(); }
 }
 
-// =========================================================
-// 편집 액션
-// =========================================================
-function selectNode(idx) {
-  selNodeIdx = idx;
-  const nd = getCurSkill().nodes[idx];
-  if (nd) seekFrame(nd.frame);
-  renderAll();
+function selectNode(idx) { selNodeIdx = idx; const nd = getCurSkill().nodes[idx]; if (nd) seekFrame(nd.frame); renderAll(); }
+function updateNodeNum(k, v) { const nd = getCurSkill().nodes[selNodeIdx]; if (!nd) return; nd[k] = Number(v) || 0; markDirty(); renderTimeline(); if (k === 'vfxMode' || k === 'ccType') renderInspector(); drawCanvas(); }
+function updateNodeStr(k, v) { const nd = getCurSkill().nodes[selNodeIdx]; if (!nd) return; nd[k] = String(v).trim(); markDirty(); renderTimeline(); renderInspector(); drawCanvas(); }
+function applyVfxPreset(pk) {
+  const nd = getCurSkill().nodes[selNodeIdx]; if (!nd || pk === 'CUSTOM') return;
+  const p = VFX_PRESETS.find(x => x.key === pk); if (!p) return;
+  nd.vfxMode = p.mode; nd.vfxUnit = p.unit;
+  if (p.shape === 'orb' && !nd.vfxDur) nd.vfxDur = 8;
+  if (p.shape === 'clone' && !nd.vfxDur) nd.vfxDur = 12;
+  if (p.shape === 'burst' || p.shape === 'ring') nd.vfxDur = 0;
+  markDirty(); renderTimeline(); renderInspector(); drawCanvas();
 }
-
-function updateNodeNum(key, val) {
-  const nd = getCurSkill().nodes[selNodeIdx];
-  if (!nd) return;
-  nd[key] = Number(val) || 0;
-  markDirty();
-  renderTimeline();
-  if (key === 'vfxMode' || key === 'ccType') renderInspector();
-  drawCanvas();
-}
-
-function updateNodeStr(key, val) {
-  const nd = getCurSkill().nodes[selNodeIdx];
-  if (!nd) return;
-  nd[key] = String(val).trim();
-  markDirty();
-  renderTimeline();
-  renderInspector();
-  drawCanvas();
-}
-
-function applyVfxPreset(presetKey) {
-  const nd = getCurSkill().nodes[selNodeIdx];
-  if (!nd || presetKey === 'CUSTOM') return;
-  const p = VFX_PRESETS.find(x => x.key === presetKey);
-  if (!p) return;
-  nd.vfxMode = p.mode;
-  nd.vfxUnit = p.unit;
-  markDirty();
-  renderTimeline();
-  renderInspector();
-  drawCanvas();
-}
-
 function duplicateNode() {
-  const sk = getCurSkill();
-  if (!sk.nodes[selNodeIdx]) return;
-  const clone = JSON.parse(JSON.stringify(sk.nodes[selNodeIdx]));
-  clone.dx += 24;
-  clone.frame += 4;
-  sk.nodes.push(clone);
-  selNodeIdx = sk.nodes.length - 1;
-  markDirty();
-  renderAll();
+  const sk = getCurSkill(); if (!sk.nodes[selNodeIdx]) return;
+  const c = JSON.parse(JSON.stringify(sk.nodes[selNodeIdx])); c.dx += 24; c.frame += 2;
+  sk.nodes.push(c); selNodeIdx = sk.nodes.length - 1; markDirty(); renderAll();
 }
-
 function deleteSelectedNode() {
-  const sk = getCurSkill();
-  if (selNodeIdx < 0 || selNodeIdx >= sk.nodes.length) return;
-  sk.nodes.splice(selNodeIdx, 1);
-  selNodeIdx = Math.min(selNodeIdx, sk.nodes.length - 1);
-  markDirty();
-  renderAll();
+  const sk = getCurSkill(); if (selNodeIdx < 0 || selNodeIdx >= sk.nodes.length) return;
+  sk.nodes.splice(selNodeIdx, 1); selNodeIdx = Math.min(selNodeIdx, sk.nodes.length - 1); markDirty(); renderAll();
 }
+function clearAllNodes() { getCurSkill().nodes = []; selNodeIdx = -1; markDirty(); renderAll(); }
 
-function clearAllNodes() {
-  getCurSkill().nodes = [];
-  selNodeIdx = -1;
-  markDirty();
-  renderAll();
-}
-
+// 고밀도 패턴 생성기 (광선 빔 / 4갈래 회오리 / 대시 잔상 등)
 function genPattern(type) {
   const sk = getCurSkill();
   const count = Math.max(2, Math.min(24, Number(document.getElementById('patCount').value) || 8));
-  const dist  = Math.max(16, Number(document.getElementById('patDist').value) || 96);
+  const dist  = Math.max(24, Number(document.getElementById('patDist').value) || 120);
   const f0    = Math.max(0, Number(document.getElementById('patFrame').value) || 0);
-  const fStep = Math.max(0, Number(document.getElementById('patStep').value) || 0);
+  const fStep = Math.max(0, Number(document.getElementById('patStep').value) || 2);
+  const ref   = sk.nodes[selNodeIdx];
 
-  const ref = sk.nodes[selNodeIdx];
-  const vMode = ref ? ref.vfxMode : 1;
-  const vUnit = ref ? ref.vfxUnit : "Terran Wraith";
-  const rad   = ref ? ref.radius : 44;
-  const dmg   = ref ? ref.dmgPct : 100;
-
-  for (let i = 0; i < count; i++) {
-    let dx = 0, dy = 0;
-    const fr = f0 + i * fStep;
-    if (type === 'ring') {
-      const a = (Math.PI * 2 * i) / count;
-      dx = Math.round(Math.cos(a) * dist);
-      dy = Math.round(Math.sin(a) * dist);
-    } else if (type === 'spiral') {
-      const a = (Math.PI * 2 * i) / Math.max(6, count * 0.75);
-      const r = Math.round((dist * (i + 1)) / count);
-      dx = Math.round(Math.cos(a) * r);
-      dy = Math.round(Math.sin(a) * r);
-    } else if (type === 'line') {
-      dx = Math.round(((i + 1) * dist) / Math.max(1, count / 2));
-      dy = 0;
-    } else if (type === 'cone') {
-      const spread = Math.PI * 0.6;
-      const a = -spread / 2 + (spread * i) / Math.max(1, count - 1);
-      dx = Math.round(Math.cos(a) * dist);
-      dy = Math.round(Math.sin(a) * dist);
-    } else if (type === 'cross') {
-      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-      const d = dirs[i % 4];
-      const tier = Math.floor(i / 4) + 1;
-      dx = d[0] * dist * tier / 2;
-      dy = d[1] * dist * tier / 2;
-    } else if (type === 'xshape') {
-      const dirs = [[1,1],[-1,1],[1,-1],[-1,-1]];
-      const d = dirs[i % 4];
-      const tier = Math.floor(i / 4) + 1;
-      dx = Math.round(d[0] * dist * 0.71 * tier / 2);
-      dy = Math.round(d[1] * dist * 0.71 * tier / 2);
+  let added = 0;
+  if (type === 'beam4' || type === 'beam6') {
+    const rays = type === 'beam4' ? 4 : 6;
+    const steps = Math.max(2, Math.min(8, Math.round(count / 2)));
+    for (let s = 1; s <= steps; s++) {
+      const r = Math.round((dist * s) / steps);
+      for (let a = 0; a < rays; a++) {
+        const ang = (Math.PI * 2 * a) / rays;
+        sk.nodes.push({
+          frame: f0 + (s - 1) * fStep,
+          dx: Math.round(Math.cos(ang) * r), dy: Math.round(Math.sin(ang) * r),
+          radius: s % 2 === 1 ? 38 : 0, dmgPct: s % 2 === 1 ? 80 : 0,
+          vfxMode: 4, vfxUnit: "78", vfxDur: 8, ccType: 0, ccVal: 0, sound: (s === 1 && a === 0) ? 6 : 0
+        });
+        added++;
+      }
     }
-    sk.nodes.push({
-      frame: fr, dx: Math.round(dx), dy: Math.round(dy),
-      radius: rad, dmgPct: dmg, vfxMode: vMode, vfxUnit: vUnit,
-      ccType: 0, ccVal: 0, sound: i === 0 ? 2 : 0
-    });
+  } else if (type === 'vortex4') {
+    const steps = Math.max(3, Math.min(10, count));
+    for (let s = 0; s < steps; s++) {
+      const r = 28 + Math.round((dist * s) / Math.max(1, steps - 1));
+      const baseA = s * 0.36;
+      for (let arm = 0; arm < 4; arm++) {
+        const ang = baseA + (Math.PI / 2) * arm;
+        sk.nodes.push({
+          frame: f0 + s * fStep,
+          dx: Math.round(Math.cos(ang) * r), dy: Math.round(Math.sin(ang) * r),
+          radius: s % 2 === 0 ? 44 : 0, dmgPct: s % 2 === 0 ? 60 : 0,
+          vfxMode: 4, vfxUnit: (arm + s) % 2 === 0 ? "66" : "78", vfxDur: 9,
+          ccType: s % 3 === 0 ? 2 : 0, ccVal: s % 3 === 0 ? 48 : 0,
+          sound: (arm === 0 && s % 3 === 0) ? 4 : 0
+        });
+        added++;
+      }
+    }
+  } else if (type === 'dash') {
+    for (let i = 0; i < count; i++) {
+      sk.nodes.push({
+        frame: f0 + i * fStep,
+        dx: Math.round((dist * i) / Math.max(1, count - 1)), dy: 0,
+        radius: 44, dmgPct: 75,
+        vfxMode: 5, vfxUnit: (ref && ref.vfxMode === 5) ? ref.vfxUnit : "Terran Marine",
+        vfxDur: 12, ccType: 0, ccVal: 0, sound: i === 0 ? 6 : 0
+      });
+      added++;
+    }
+  } else {
+    const vMode = ref ? ref.vfxMode : 4;
+    const vUnit = ref ? ref.vfxUnit : "66";
+    const vDur  = ref ? (ref.vfxDur || 8) : 8;
+    for (let i = 0; i < count; i++) {
+      let ang = (Math.PI * 2 * i) / count;
+      if (type === 'cone') ang = -Math.PI * 0.35 + (Math.PI * 0.7 * i) / Math.max(1, count - 1);
+      sk.nodes.push({
+        frame: f0 + i * fStep,
+        dx: Math.round(Math.cos(ang) * dist), dy: Math.round(Math.sin(ang) * dist),
+        radius: 44, dmgPct: 90, vfxMode: vMode, vfxUnit: vUnit, vfxDur: vDur,
+        ccType: 0, ccVal: 0, sound: i === 0 ? 2 : 0
+      });
+      added++;
+    }
   }
   selNodeIdx = sk.nodes.length - 1;
-  markDirty();
-  renderAll();
-  showToast(`${count}개 노드 패턴 추가됨!`);
+  markDirty(); renderAll();
+  showToast(`${added}개 고밀도 노드 추가됨!`);
 }
 
-// 스킬 CRUD
 function addSkill() {
   const n = state.skills.length + 1;
   state.skills.push({
     id: `SKILL_${n}`, name: `새 스킬 ${n}`, cooldown: 72,
-    nodes: [{ frame: 0, dx: 0, dy: 0, radius: 64, dmgPct: 150, vfxMode: 1, vfxUnit: "Terran Battlecruiser", ccType: 0, ccVal: 0, sound: 1 }]
+    nodes: [{ frame: 0, dx: 0, dy: 0, radius: 64, dmgPct: 150, vfxMode: 4, vfxUnit: "66", vfxDur: 8, ccType: 0, ccVal: 0, sound: 4 }]
   });
-  curSkillIdx = state.skills.length - 1;
-  selNodeIdx = 0;
-  markDirty();
-  renderAll();
+  curSkillIdx = state.skills.length - 1; selNodeIdx = 0; markDirty(); renderAll();
 }
-
 function duplicateSkill() {
-  const clone = JSON.parse(JSON.stringify(getCurSkill()));
-  clone.id += '_COPY';
-  clone.name += ' (복사)';
-  state.skills.push(clone);
-  curSkillIdx = state.skills.length - 1;
-  selNodeIdx = clone.nodes.length ? 0 : -1;
-  markDirty();
-  renderAll();
+  const c = JSON.parse(JSON.stringify(getCurSkill())); c.id += '_COPY'; c.name += ' (복사)';
+  state.skills.push(c); curSkillIdx = state.skills.length - 1; selNodeIdx = c.nodes.length ? 0 : -1; markDirty(); renderAll();
 }
-
 function updateSkillMeta() {
   const sk = getCurSkill();
-  const id = document.getElementById('skIdInput').value.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '_') || 'SKILL';
-  sk.id = id;
-  sk.name = document.getElementById('skNameInput').value.trim() || id;
+  sk.id = document.getElementById('skIdInput').value.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '_') || 'SKILL';
+  sk.name = document.getElementById('skNameInput').value.trim() || sk.id;
   sk.cooldown = Math.max(0, Number(document.getElementById('skCdInput').value) || 0);
-  markDirty();
-  renderSkillList();
-  renderEpsSnippet();
+  markDirty(); renderSkillList(); renderEpsSnippet();
 }
-
 function deleteCurrentSkill() {
   if (state.skills.length <= 1) return alert('최소 1개의 스킬은 필요합니다.');
-  state.skills.splice(curSkillIdx, 1);
-  curSkillIdx = Math.max(0, curSkillIdx - 1);
-  selNodeIdx = getCurSkill().nodes.length ? 0 : -1;
-  markDirty();
-  renderAll();
+  state.skills.splice(curSkillIdx, 1); curSkillIdx = Math.max(0, curSkillIdx - 1);
+  selNodeIdx = getCurSkill().nodes.length ? 0 : -1; markDirty(); renderAll();
 }
 
-// =========================================================
-// 파일 열기 / 저장 (File System Access API + 폴백)
-// =========================================================
 async function openJsonFile() {
   if (window.showOpenFilePicker) {
     try {
-      const [handle] = await window.showOpenFilePicker({
-        types: [{ description: 'SC-SkillEditor JSON', accept: { 'application/json': ['.json'] } }],
-        multiple: false
-      });
-      const file = await handle.getFile();
-      loadJsonText(await file.text(), handle, file.name);
+      const [h] = await window.showOpenFilePicker({ types: [{ description: 'SC-SkillEditor JSON', accept: { 'application/json': ['.json'] } }], multiple: false });
+      const f = await h.getFile();
+      loadJsonText(await f.text(), h, f.name);
       return;
-    } catch (err) { if (err.name === 'AbortError') return; }
+    } catch (e) { if (e.name === 'AbortError') return; }
   }
   document.getElementById('fallbackFileInput').click();
 }
-
 function handleFallbackOpen(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => loadJsonText(reader.result, null, file.name);
-  reader.readAsText(file);
-  e.target.value = '';
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => loadJsonText(r.result, null, f.name); r.readAsText(f); e.target.value = '';
 }
-
 function loadJsonText(text, handle, fileName) {
   try {
-    const parsed = JSON.parse(text);
-    if (!parsed || !Array.isArray(parsed.skills) || !parsed.skills.length) {
-      return alert('SC-SkillEditor 형식(skills 배열 포함)의 JSON이 아닙니다.');
-    }
-    state = parsed;
-    curSkillIdx = 0;
-    selNodeIdx = state.skills[0].nodes.length ? 0 : -1;
-    fileHandle = handle;
-    linkedFileName = fileName || 'skills.json';
-    isDirty = false;
-    stopPlay();
-    resetDummies();
-    renderAll();
-    showToast(`'${linkedFileName}' 불러오기 완료!`);
-  } catch (err) {
-    alert('JSON 파싱 오류: ' + err.message);
-  }
+    const p = JSON.parse(text);
+    if (!p || !Array.isArray(p.skills) || !p.skills.length) return alert('skills 배열이 포함된 JSON이 아닙니다.');
+    state = p; curSkillIdx = 0; selNodeIdx = state.skills[0].nodes.length ? 0 : -1;
+    fileHandle = handle; linkedFileName = fileName || 'skills.json'; isDirty = false;
+    stopPlay(); resetDummies(); renderAll(); showToast(`'${linkedFileName}' 불러오기 완료!`);
+  } catch (e) { alert('JSON 오류: ' + e.message); }
 }
-
 async function saveJsonFile(saveAs = false) {
   const jsonStr = JSON.stringify(state, null, 2);
   if (!saveAs && fileHandle) {
     try {
-      const w = await fileHandle.createWritable();
-      await w.write(jsonStr);
-      await w.close();
-      isDirty = false;
-      updateFileBadge();
-      showToast(`'${linkedFileName}' 덮어쓰기 저장 완료!`);
-      return;
-    } catch (err) {}
+      const w = await fileHandle.createWritable(); await w.write(jsonStr); await w.close();
+      isDirty = false; updateFileBadge(); showToast(`'${linkedFileName}' 덮어쓰기 저장 완료!`); return;
+    } catch (e) {}
   }
   if (window.showSaveFilePicker) {
     try {
-      const handle = await window.showSaveFilePicker({
-        suggestedName: linkedFileName || 'skills.json',
-        types: [{ description: 'SC-SkillEditor JSON', accept: { 'application/json': ['.json'] } }]
-      });
-      const w = await handle.createWritable();
-      await w.write(jsonStr);
-      await w.close();
-      fileHandle = handle;
-      linkedFileName = handle.name;
-      isDirty = false;
-      updateFileBadge();
-      showToast(`'${linkedFileName}' 저장 완료! (이제 Ctrl+S 즉시 덮어쓰기 가능)`);
-      return;
-    } catch (err) { if (err.name === 'AbortError') return; }
+      const h = await window.showSaveFilePicker({ suggestedName: linkedFileName || 'skills.json', types: [{ description: 'SC-SkillEditor JSON', accept: { 'application/json': ['.json'] } }] });
+      const w = await h.createWritable(); await w.write(jsonStr); await w.close();
+      fileHandle = h; linkedFileName = h.name; isDirty = false; updateFileBadge();
+      showToast(`'${linkedFileName}' 저장 완료! (이제 Ctrl+S 덮어쓰기 가능)`); return;
+    } catch (e) { if (e.name === 'AbortError') return; }
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([jsonStr], { type: 'application/json' }));
-  a.download = linkedFileName || 'skills.json';
-  a.click();
-  isDirty = false;
-  updateFileBadge();
-  showToast('skills.json 다운로드 완료!');
+  a.download = linkedFileName || 'skills.json'; a.click();
+  isDirty = false; updateFileBadge(); showToast('skills.json 다운로드 완료!');
 }
-
 function copyEpsSnippet() {
-  navigator.clipboard.writeText(document.getElementById('epsSnippet').textContent)
-    .then(() => showToast('epScript 호출 코드 복사 완료!'));
+  navigator.clipboard.writeText(document.getElementById('epsSnippet').textContent).then(() => showToast('epScript 코드 복사 완료!'));
 }
 
-// 단축키
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-    e.preventDefault();
-    saveJsonFile(false);
-    return;
-  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveJsonFile(false); return; }
   const tag = document.activeElement ? document.activeElement.tagName : '';
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-
   if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
   else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelectedNode(); }
 });

@@ -1,23 +1,24 @@
 import skillLoader as skData;
-// lib/ 폴더에 함께 넣었다면 위 줄을 import .skillLoader as skData; 로 쓰셔도 됩니다.
+// lib/ 폴더에 함께 넣었다면 위 줄을 import .skillLoader as skData; 로 변경하세요.
 
 // =========================================================
-//  SkillEngine.eps — StarCraft EUD 공용 스킬 실행 엔진
-//  - skills.json의 타임라인 노드를 24fps 프레임 단위로 자동 실행
-//  - 실제 스타크래프트 이펙트(사망 모션 / 환상 폭발 / 스캐너 스윕)
-//  - 광역 원형 데미지 + 스턴(Lockdown) + 슬로우(Ensnare) + 넉백(MoveUnit)
+//  SkillEngine.eps v2 — StarCraft EUD 고퀄리티 스킬 엔진
+//  - VFX 5종 지원:
+//      1: 유닛 사망 폭발 (VFX_KILL)
+//      2: 파란 환상 폭발 (VFX_HALLUC)
+//      3: 스캐너 스윕 경고 장판 (VFX_SCAN)
+//      4: 무기/마법 오브·스프라이트 (VFX_SPRITE, 지속 후 폭발 가능)
+//      5: 순백 -> 반투명 유닛 분신/잔상 (VFX_CLONE, 시체 없음)
+//  - 32방향 회전 시전 (castDirected) + 광역 데미지 + 스턴/슬로우/넉백
 // =========================================================
 
 // ---------------------------------------------------------
 // [맵 환경 설정] 본인 맵에 맞게 확인하세요
 // ---------------------------------------------------------
-const MAP_W = 128 * 32;            // 맵 가로 픽셀 (64맵=2048, 128맵=4096, 256맵=8192)
-const MAP_H = 128 * 32;            // 맵 세로 픽셀
-const SKILL_LOC  = $L("skillLoc");  // 필수: 맵에 만들어둘 1x1 공용 로케이션
+const MAP_W = 256 * 32;             // 맵 가로 픽셀 (64맵=2048, 128맵=4096, 256맵=8192)
+const MAP_H = 256 * 32;             // 맵 세로 픽셀
+const SKILL_LOC  = $L("skillLoc");  // 필수: 맵에 배치할 공용 로케이션
 const SKILL_LOC2 = $L("skillLoc2"); // 넉백 사용 시 필요 (안 쓰면 skillLoc과 같게 둬도 됨)
-
-// 이펙트 더미 유닛을 소환할 플레이어 (P12 = 11 중립 -> 킬스코어/유닛수 오염 방지)
-const VFX_PLAYER = P12;
 
 // 데미지 대상 판정 모드:
 // 0 = PvE (특정 컴퓨터 플레이어 ENEMY_PLAYER만 타격, 예: P8)
@@ -25,32 +26,46 @@ const VFX_PLAYER = P12;
 const TARGET_MODE  = 0;
 const ENEMY_PLAYER = 7; // 0=P1 ... 7=P8 (TARGET_MODE == 0 일 때 사용)
 
-// 동시 실행 가능한 최대 스킬 수
+// 동시 실행 가능한 최대 스킬 수 / 최대 유지 이펙트(오브·분신) 수
 const MAX_SLOTS = 32;
+const MAX_VFX   = 128;
 
-// 상수 (skillLoader.py / 에디터와 동일)
+// VFX 모드 상수
 const VFX_NONE   = 0;
 const VFX_KILL   = 1; // 유닛 생성 -> 즉시 사망 (사망 모션 폭발)
-const VFX_HALLUC = 2; // 유닛 생성 -> 환상 플래그 -> 즉시 사망 (푸른 환상 폭발)
+const VFX_HALLUC = 2; // 유닛 생성 -> 환상 플래그 -> 즉시 사망 (파란 환상 폭발)
 const VFX_SCAN   = 3; // Scanner Sweep 소환 (파란 스캔 장판, 자동 소멸)
+const VFX_SPRITE = 4; // Weapon 스프라이트 스왑 (흰/파란 발광구·EMP·스테이시스·야마토 등)
+const VFX_CLONE  = 5; // 순백(Warp Flash) -> 반투명(Shadow) 유닛 분신 잔상
 
+// CC 상수
 const CC_NONE      = 0;
 const CC_STUN      = 1; // lockdownTimer (기절)
 const CC_SLOW      = 2; // ensnareTimer (슬로우)
 const CC_KNOCKBACK = 3; // MoveUnit (밀쳐내기)
 
 // ---------------------------------------------------------
-// 실행 중인 스킬 슬롯 풀 (전역 배열)
+// 실행 중인 스킬 슬롯 풀
 // ---------------------------------------------------------
 const sActive  = EUDArray(MAX_SLOTS);
 const sCaster  = EUDArray(MAX_SLOTS);
 const sOriginX = EUDArray(MAX_SLOTS);
 const sOriginY = EUDArray(MAX_SLOTS);
+const sDir32   = EUDArray(MAX_SLOTS); // 0..31 (0 = 회전 없음)
 const sSkillId = EUDArray(MAX_SLOTS);
 const sElapsed = EUDArray(MAX_SLOTS);
 const sBaseAtk = EUDArray(MAX_SLOTS);
 const sNextIdx = EUDArray(MAX_SLOTS);
 const sEndIdx  = EUDArray(MAX_SLOTS);
+
+// ---------------------------------------------------------
+// 지속형 VFX(오브/분신) 관리 풀 (매 프레임 타이머 갱신 및 페이드·소멸)
+// ---------------------------------------------------------
+const vActive  = EUDArray(MAX_VFX);
+const vEpd     = EUDArray(MAX_VFX);
+const vTimer   = EUDArray(MAX_VFX);
+const vFadeAt  = EUDArray(MAX_VFX); // 분신(VFX_CLONE) 반투명 전환 시점
+const vIsClone = EUDArray(MAX_VFX);
 
 // ---------------------------------------------------------
 // 내부 유틸: 효과음 재생 (스타크래프트 기본 내장 WAV)
@@ -67,7 +82,7 @@ function _playSkillSound(sndId) {
 }
 
 // ---------------------------------------------------------
-// 내부 유틸: 적군 판정 (맵 규칙에 맞게 자유롭게 수정 가능)
+// 내부 유틸: 적군 판정
 // ---------------------------------------------------------
 function _isTargetEnemy(casterCp, targetOwner) {
     if (TARGET_MODE == 0) {
@@ -80,38 +95,163 @@ function _isTargetEnemy(casterCp, targetOwner) {
 }
 
 // ---------------------------------------------------------
-// 내부 유틸: 실제 스타크래프트 이펙트 생성
-// 0x628438(NextEmptyCUnit)로 방금 소환된 정확한 CUnit만 집어내
-// 기존 맵의 아군/적군 유닛을 절대 건드리지 않고 깔끔하게 터뜨림
+// 내부 유틸: CImage paletteType(drawingFunction) 변경
+// paletteType: 9 = 순백(Warp Flash), 10 = 어두운 반투명(Shadow), 16 = 환상(파랑)
 // ---------------------------------------------------------
-function _spawnVfx(casterCp, tx, ty, vfxMode, vfxUnit) {
+function _setUnitPalette(unitEpd, palType, dir32) {
+    const spPtr = dwread_epd(unitEpd + 0x0C / 4);
+    if (spPtr == 0) return;
+    const spEpd = epdread_epd(unitEpd + 0x0C / 4);
+    const imgPtr = dwread_epd(spEpd + 0x18 / 4);
+    if (imgPtr == 0) return;
+    const imgEpd = epdread_epd(spEpd + 0x18 / 4);
+
+    // CImage + 0x0A = paletteType (word+2, byte 2)
+    bwrite_epd(imgEpd + 2, 2, palType);
+    if (dir32 < 32) {
+        // StarCraft CImage direction 0 = North, clockwise 0..31
+        // 우리 dir32는 0 = East이므로 +8 보정 (mod 32)
+        var scDir = dir32 + 8;
+        if (scDir >= 32) scDir -= 32;
+        bwrite_epd(imgEpd + 2, 3, scDir);
+    }
+}
+
+// ---------------------------------------------------------
+// 내부 유틸: 지속형 VFX/분신 풀 등록
+// ---------------------------------------------------------
+function _registerTimedVfx(unitEpd, dur, isClone) {
+    for (var i = 0; i < MAX_VFX; i++) {
+        if (vActive[i] == 0) {
+            vActive[i]  = 1;
+            vEpd[i]     = unitEpd;
+            vTimer[i]   = dur;
+            vFadeAt[i]  = dur / 2;
+            vIsClone[i] = isClone;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// ---------------------------------------------------------
+// 내부 유틸: 지속형 VFX/분신 매 프레임 갱신 (페이드 전환 + 자동 소멸)
+// ---------------------------------------------------------
+function _updateTimedVfx() {
+    for (var i = 0; i < MAX_VFX; i++) {
+        if (vActive[i] == 0) continue;
+
+        const epd = vEpd[i];
+        const cu = CUnit(epd);
+
+        // 이미 소멸했으면 슬롯 반환
+        if (cu.order == 0) {
+            vActive[i] = 0;
+            continue;
+        }
+
+        const t = vTimer[i];
+        if (t <= 1) {
+            if (vIsClone[i] == 1) {
+                // 분신은 환상 플래그를 켜고 죽여 시체/피 흔적 없이 깔끔하게 소멸
+                dwwrite_epd(epd + 0xDC / 4, dwread_epd(epd + 0xDC / 4) | 0x40000000);
+            }
+            cu.order = 0;
+            vActive[i] = 0;
+        } else {
+            const nt = t - 1;
+            vTimer[i] = nt;
+            // 분신 수명이 절반 이하로 떨어지면 순백(9) -> 어두운 반투명 잔상(10)으로 전환
+            if (vIsClone[i] == 1 && nt == vFadeAt[i]) {
+                _setUnitPalette(epd, 10, 99);
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------
+// 내부 유틸: 실제 스타크래프트 이펙트 생성 (5종 모드)
+// ---------------------------------------------------------
+function _spawnVfx(casterCp, tx, ty, vfxMode, vfxUnit, vfxDur, dir32) {
     if (vfxMode == VFX_NONE) return;
 
+    const oldcp = getcurpl();
+    setcurpl(casterCp);
+
+    // 64x64 크기로 넓혀 대형 유닛 소환 실패 방지
     setloc(SKILL_LOC, tx, ty);
+    dilateloc(SKILL_LOC, 32, 32);
 
     if (vfxMode == VFX_SCAN) {
-        // 스캐너 스윕은 시전자 소유로 소환 (파란 레이더 링 -> 자동 소멸)
-        CreateUnit(1, "Scanner Sweep", SKILL_LOC, casterCp);
+        CreateUnit(1, "Scanner Sweep", SKILL_LOC, CurrentPlayer);
+        setcurpl(oldcp);
         return;
     }
 
-    // 소환 직전의 빈 CUnit 슬롯 포인터 기록
-    const prevNextPtr = dwread_epd(EPD(0x628438));
-    CreateUnit(1, vfxUnit, SKILL_LOC, VFX_PLAYER);
-    const afterNextPtr = dwread_epd(EPD(0x628438));
+    if (vfxMode == VFX_SPRITE) {
+        // Weapon ID -> Flingy ID (0x656CA8) -> Sprite ID (0x6CA318)
+        const flId = dwread(0x656CA8 + vfxUnit * 4);
+        const spId = wread(0x6CA318 + flId * 2);
 
-    // 실제로 유닛이 정상 생성된 경우에만 처리 (유닛 수 1700 상한 방어)
-    if (prevNextPtr != 0 && afterNextPtr != prevNextPtr) {
-        const epd = EPD(prevNextPtr);
-        const cu = CUnit(epd);
+        const origSp = TrgUnit("Scanner Sweep").flingy.sprite;
+        TrgUnit("Scanner Sweep").flingy.sprite = spId;
 
-        if (vfxMode == VFX_HALLUC) {
-            // IsHallucination (0x40000000) 켜고 사망 -> 파란 환상 폭발 이펙트
-            dwwrite_epd(epd + 0xDC / 4, dwread_epd(epd + 0xDC / 4) | 0x40000000);
+        const prevNextPtr = dwread_epd(EPD(0x628438));
+        const nextEpd = epdread_epd(EPD(0x628438));
+
+        CreateUnit(1, "Scanner Sweep", SKILL_LOC, CurrentPlayer);
+
+        // 즉시 원본 스캔 스프라이트 복구
+        TrgUnit("Scanner Sweep").flingy.sprite = origSp;
+
+        const afterNextPtr = dwread_epd(EPD(0x628438));
+        if (prevNextPtr != 0 && afterNextPtr != prevNextPtr) {
+            const cu = CUnit(nextEpd);
+            if (vfxDur > 0) {
+                if (_registerTimedVfx(nextEpd, vfxDur, 0) == 0) {
+                    cu.order = 0; // 풀 가득 찼으면 즉시 폭발
+                }
+            } else {
+                cu.order = 0; // 지속 0이면 즉시 Death 폭발/섬광 재생
+            }
         }
-        // order = 0 (Die) -> 즉시 사망 모션(폭발/소멸) 재생
-        cu.order = 0;
+
+        setcurpl(oldcp);
+        return;
     }
+
+    // VFX_KILL (1), VFX_HALLUC (2), VFX_CLONE (5)
+    const prevNextPtr = dwread_epd(EPD(0x628438));
+    const nextEpd = epdread_epd(EPD(0x628438));
+
+    CreateUnit(1, vfxUnit, SKILL_LOC, CurrentPlayer);
+
+    const afterNextPtr = dwread_epd(EPD(0x628438));
+    if (prevNextPtr != 0 && afterNextPtr != prevNextPtr) {
+        const cu = CUnit(nextEpd);
+
+        if (vfxMode == VFX_CLONE) {
+            // 무적(0x04000000) + 충돌무시(0x00200000) + 공격불가(0x00008000) + 명령차단(0x00001000)
+            dwwrite_epd(nextEpd + 0xDC / 4, dwread_epd(nextEpd + 0xDC / 4) | 0x04209000);
+            cu.order = 150; // Nothing (제자리 고정)
+            // 시작은 순백색 섬광 잔상(paletteType = 9) + 시전 방향 바라보기
+            _setUnitPalette(nextEpd, 9, dir32);
+
+            var dur = vfxDur;
+            if (dur < 4) dur = 10;
+            if (_registerTimedVfx(nextEpd, dur, 1) == 0) {
+                dwwrite_epd(nextEpd + 0xDC / 4, dwread_epd(nextEpd + 0xDC / 4) | 0x40000000);
+                cu.order = 0;
+            }
+        } else {
+            if (vfxMode == VFX_HALLUC) {
+                dwwrite_epd(nextEpd + 0xDC / 4, dwread_epd(nextEpd + 0xDC / 4) | 0x40000000);
+            }
+            cu.order = 0;
+        }
+    }
+
+    setcurpl(oldcp);
 }
 
 // ---------------------------------------------------------
@@ -124,7 +264,7 @@ function _applyHit(casterCp, originX, originY, tx, ty, radius, dmg, ccType, ccVa
     const rSq = radius * radius;
     const dmg256 = dmg * 256;
 
-    foreach(ptr, epd : EUDLoopCUnit()) {
+    foreach(ptr, epd : EUDLoopUnit2()) {
         const cu = CUnit(epd);
 
         // 1) 이미 죽는 중이거나 무적 유닛 제외
@@ -135,7 +275,7 @@ function _applyHit(casterCp, originX, originY, tx, ty, radius, dmg, ccType, ccVa
         const owner = cu.owner;
         if (!_isTargetEnemy(casterCp, owner)) continue;
 
-        // 3) 빠른 사각형 1차 필터 -> 정확한 원형 2차 판정
+        // 3) 사각형 1차 필터 -> 정확한 원형 2차 판정
         const ux = cu.posX;
         const uy = cu.posY;
         var adx = 0;
@@ -152,28 +292,25 @@ function _applyHit(casterCp, originX, originY, tx, ty, radius, dmg, ccType, ccVa
             if (cu.hp > dmg256) {
                 cu.hp -= dmg256;
             } else {
-                cu.order = 0; // 처치
-                continue;     // 이미 죽었으므로 CC 생략
+                cu.order = 0;
+                continue;
             }
         }
 
         // 5) 상태이상(CC) 적용
         if (ccType == CC_STUN && ccVal > 0) {
-            // lockdownTimer는 8프레임당 1씩 감소 (최대 255)
             var ticks = (ccVal + 7) / 8;
             if (ticks > 255) ticks = 255;
             if (cu.lockdownTimer < ticks) {
                 cu.lockdownTimer = ticks;
             }
         } else if (ccType == CC_SLOW && ccVal > 0) {
-            // ensnareTimer는 8프레임당 1씩 감소 (이속/공속 저하 + 초록 이펙트)
             var ticks = (ccVal + 7) / 8;
             if (ticks > 255) ticks = 255;
             if (cu.ensnareTimer < ticks) {
                 cu.ensnareTimer = ticks;
             }
         } else if (ccType == CC_KNOCKBACK && ccVal > 0) {
-            // 시전 중심(originX, originY) 바깥 방향으로 지형 안전 MoveUnit 넉백
             var kdx = 0;
             if (ux >= originX) kdx = ux - originX;
             else kdx = originX - ux;
@@ -208,7 +345,8 @@ function _applyHit(casterCp, originX, originY, tx, ty, radius, dmg, ccType, ccVa
                 else ny = 32;
             }
 
-            setloc(SKILL_LOC, ux - 12, uy - 12, ux + 12, uy + 12);
+            setloc(SKILL_LOC, ux, uy);
+            dilateloc(SKILL_LOC, 12, 12);
             setloc(SKILL_LOC2, nx, ny);
             MoveUnit(1, cu.unitType, owner, SKILL_LOC, SKILL_LOC2);
         }
@@ -216,18 +354,78 @@ function _applyHit(casterCp, originX, originY, tx, ty, radius, dmg, ccType, ccVa
 }
 
 // ---------------------------------------------------------
-// 공개 API 1: 특정 좌표 (x, y)에 스킬 시전
-// 반환값: 성공 시 1, 슬롯 가득 참/잘못된 ID 시 0
+// 내부 유틸: 부호 없는 32비트 안전 회전 (rawDx, rawDy -> 바이어스 적용 회전 좌표)
 // ---------------------------------------------------------
-function castAt(cp, x, y, skillId, baseAtk) {
+function _rotateBiased(rawDx, rawDy, dir32) {
+    if (dir32 == 0) return rawDx, rawDy;
+
+    const cRaw = skData.COS32[dir32]; // cos*256 + 256
+    const sRaw = skData.SIN32[dir32]; // sin*256 + 256
+
+    var dxNeg = 0;
+    var dxAbs = 0;
+    if (rawDx >= skData.OFFSET_BIAS) {
+        dxAbs = rawDx - skData.OFFSET_BIAS;
+    } else {
+        dxNeg = 1;
+        dxAbs = skData.OFFSET_BIAS - rawDx;
+    }
+
+    var dyNeg = 0;
+    var dyAbs = 0;
+    if (rawDy >= skData.OFFSET_BIAS) {
+        dyAbs = rawDy - skData.OFFSET_BIAS;
+    } else {
+        dyNeg = 1;
+        dyAbs = skData.OFFSET_BIAS - rawDy;
+    }
+
+    var cNeg = 0;
+    var cAbs = 0;
+    if (cRaw >= skData.TRIG_BIAS) cAbs = cRaw - skData.TRIG_BIAS;
+    else { cNeg = 1; cAbs = skData.TRIG_BIAS - cRaw; }
+
+    var sNeg = 0;
+    var sAbs = 0;
+    if (sRaw >= skData.TRIG_BIAS) sAbs = sRaw - skData.TRIG_BIAS;
+    else { sNeg = 1; sAbs = skData.TRIG_BIAS - sRaw; }
+
+    // rx = (dx*c - dy*s) / 256, ry = (dx*s + dy*c) / 256
+    var rx = skData.OFFSET_BIAS;
+    const t1 = (dxAbs * cAbs) / 256;
+    if (dxNeg == cNeg) rx += t1;
+    else rx -= t1;
+
+    const t2 = (dyAbs * sAbs) / 256;
+    if (dyNeg == sNeg) rx -= t2;
+    else rx += t2;
+
+    var ry = skData.OFFSET_BIAS;
+    const t3 = (dxAbs * sAbs) / 256;
+    if (dxNeg == sNeg) ry += t3;
+    else ry -= t3;
+
+    const t4 = (dyAbs * cAbs) / 256;
+    if (dyNeg == cNeg) ry += t4;
+    else ry -= t4;
+
+    return rx, ry;
+}
+
+// ---------------------------------------------------------
+// 공개 API 1: 방향 지정 시전 (dir32: 0=동, 8=남, 16=서, 24=북)
+// ---------------------------------------------------------
+function castDirected(cp, x, y, dir32, skillId, baseAtk) {
     if (skillId >= skData.SKILL_COUNT) return 0;
 
+    const d = dir32 & 31;
     for (var i = 0; i < MAX_SLOTS; i++) {
         if (sActive[i] == 0) {
             sActive[i]  = 1;
             sCaster[i]  = cp;
             sOriginX[i] = x;
             sOriginY[i] = y;
+            sDir32[i]   = d;
             sSkillId[i] = skillId;
             sElapsed[i] = 0;
             sBaseAtk[i] = baseAtk;
@@ -240,17 +438,32 @@ function castAt(cp, x, y, skillId, baseAtk) {
 }
 
 // ---------------------------------------------------------
-// 공개 API 2: 특정 CUnit 위치에 스킬 시전 (예: 영웅 자기 중심 시전)
+// 공개 API 2: 기본 좌표 시전 (회전 없음, dir = 0)
 // ---------------------------------------------------------
-function castOnUnit(cp, unitEpd, skillId, baseAtk) {
-    const cu = CUnit(unitEpd);
-    return castAt(cp, cu.posX, cu.posY, skillId, baseAtk);
+function castAt(cp, x, y, skillId, baseAtk) {
+    return castDirected(cp, x, y, 0, skillId, baseAtk);
 }
 
 // ---------------------------------------------------------
-// 공개 API 3: 매 프레임 1회 호출 (afterTriggerExec 권장)
+// 공개 API 3: 유닛 위치 + 바라보는 방향으로 시전
+// ---------------------------------------------------------
+function castOnUnit(cp, unitEpd, skillId, baseAtk) {
+    const cu = CUnit(unitEpd);
+    // cu.currentDirection1은 0~255 (0=북, 시계방향) -> 0~31 (0=동) 변환
+    var d32 = cu.currentDirection1 / 8;
+    if (d32 >= 8) d32 -= 8;
+    else d32 += 24;
+    return castDirected(cp, cu.posX, cu.posY, d32, skillId, baseAtk);
+}
+
+// ---------------------------------------------------------
+// 공개 API 4: 매 프레임 1회 호출 (afterTriggerExec 권장)
 // ---------------------------------------------------------
 function update() {
+    // 1) 유지 중인 오브/분신 타이머 갱신 및 소멸 처리
+    _updateTimedVfx();
+
+    // 2) 진행 중인 스킬 타임라인 노드 실행
     for (var i = 0; i < MAX_SLOTS; i++) {
         if (sActive[i] == 0) continue;
 
@@ -260,14 +473,14 @@ function update() {
         const caster  = sCaster[i];
         const ox      = sOriginX[i];
         const oy      = sOriginY[i];
+        const dir32   = sDir32[i];
         const baseAtk = sBaseAtk[i];
 
-        // 현재 프레임(frame)에 예약된 모든 노드 실행
         while (nIdx < endIdx && skData.NODE_FRAME[nIdx] <= frame) {
-            const rawX = ox + skData.NODE_DX[nIdx];
-            const rawY = oy + skData.NODE_DY[nIdx];
+            const rotDx, rotDy = _rotateBiased(skData.NODE_DX[nIdx], skData.NODE_DY[nIdx], dir32);
+            const rawX = ox + rotDx;
+            const rawY = oy + rotDy;
 
-            // 맵 경계(0 ~ MAP_W/H) 안에 들어오는 노드만 실행 (음수 언더플로우 안전)
             if (rawX >= skData.OFFSET_BIAS && rawY >= skData.OFFSET_BIAS) {
                 const tx = rawX - skData.OFFSET_BIAS;
                 const ty = rawY - skData.OFFSET_BIAS;
@@ -281,7 +494,13 @@ function update() {
                         setcurpl(oldcp);
                     }
 
-                    _spawnVfx(caster, tx, ty, skData.NODE_VFX_MODE[nIdx], skData.NODE_VFX_UNIT[nIdx]);
+                    _spawnVfx(
+                        caster, tx, ty,
+                        skData.NODE_VFX_MODE[nIdx],
+                        skData.NODE_VFX_UNIT[nIdx],
+                        skData.NODE_VFX_DUR[nIdx],
+                        dir32
+                    );
 
                     const dmgPct = skData.NODE_DMG_PCT[nIdx];
                     var dmg = 0;
@@ -302,7 +521,7 @@ function update() {
 
         sNextIdx[i] = nIdx;
         if (nIdx >= endIdx) {
-            sActive[i] = 0; // 모든 노드 완료 -> 슬롯 반환
+            sActive[i] = 0;
         } else {
             sElapsed[i] = frame + 1;
         }
