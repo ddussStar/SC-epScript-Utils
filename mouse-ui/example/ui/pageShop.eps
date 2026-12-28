@@ -1,0 +1,35 @@
+import MouseUI as ui;
+import uiLoader as uiData;
+import .uiState as st;
+
+const btnBuy   = ui.UIButton(uiData.shop.btnBuy.line,   uiData.shop.btnBuy.x1,   uiData.shop.btnBuy.x2,   uiData.shop.btnBuy.align,   uiData.shop.btnBuy.normalColor,   uiData.shop.btnBuy.hoverColor,   uiData.shop.btnBuy.clickColor);
+const btnToInv = ui.UIButton(uiData.shop.btnToInv.line, uiData.shop.btnToInv.x1, uiData.shop.btnToInv.x2, uiData.shop.btnToInv.align, uiData.shop.btnToInv.normalColor, uiData.shop.btnToInv.hoverColor, uiData.shop.btnToInv.clickColor);
+const btnClose = ui.UIButton(uiData.shop.btnClose.line, uiData.shop.btnClose.x1, uiData.shop.btnClose.x2, uiData.shop.btnClose.align, uiData.shop.btnClose.normalColor, uiData.shop.btnClose.hoverColor, uiData.shop.btnClose.clickColor);
+const page_shop = ui.UIPage([btnBuy, btnToInv, btnClose], 3);
+
+// 토글/쿨타임/커스텀 효과음이 생기면 여기에 추가
+function init() {
+    // 예: btnBuy.setCooldown(uiData.shop.btnBuy.cooldown);
+}
+
+function resetHover() {
+    page_shop.resetHover();
+}
+
+function draw(cp) {
+    if (IsUserCP()) {
+        page_shop.updateHover(cp);
+        if (ui.textUpdate[cp] > 0) {
+            ui.textUpdate[cp] = 0;
+            st.t.insert(0);
+            st.t.append("\x13\x1E━━━━━━ 상점 메뉴 ━━━━━━\n\n");
+            st.t.append("\x13", ptr2s(btnBuy.color(cp)), "[ 무기 구매 ]\x04   ", ptr2s(btnToInv.color(cp)), "[ 인벤토리 ]\n\n");
+            st.t.append("\x13", ptr2s(btnClose.color(cp)), "[ 닫기 ]");
+        }
+        st.t.DisplayAt(1);
+    }
+
+    if (btnBuy.isClicked(cp))   { /* 무기 구매 처리 */ }
+    if (btnToInv.isClicked(cp)) { st.switchPage(cp, st.PAGE_INV); }
+    if (btnClose.isClicked(cp)) { st.switchPage(cp, st.PAGE_NONE); }
+}

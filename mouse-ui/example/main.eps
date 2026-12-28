@@ -1,0 +1,26 @@
+import MouseUI as ui;
+import ui.uiManager as uiMgr;
+import ui.uiState as uiSt;
+
+function onPluginStart() {
+    randomize();
+    ui.init();
+    uiMgr.init();
+
+    foreach(cp : EUDLoopPlayer("Human")) {
+        setcurpl(cp);
+        uiSt.switchPage(cp, uiSt.PAGE_SHOP);
+    }
+}
+
+function beforeTriggerExec() {
+    SetMemory(0x6509A0, SetTo, 0);
+    ui.update();
+}
+
+function afterTriggerExec() {
+    foreach(cp : EUDLoopPlayer("Human")) {
+        setcurpl(cp);
+        uiMgr.render(cp);
+    }
+}

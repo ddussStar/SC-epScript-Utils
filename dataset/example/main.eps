@@ -1,0 +1,50 @@
+import dataLoader as db;
+// lib/ 폴더에 넣었다면: import lib.dataLoader as db;
+
+const s = StringBuffer(1024);
+
+function applyAllUnitStats() {
+    // Units 테이블에 등록된 모든 유닛의 체력 일괄 적용
+    for (var i = 0; i < db.Units.COUNT; i++) {
+        const unitId = db.Units.UNIT_ID[i];
+        TrgUnit(unitId).maxHp = db.Units.HP[i] * 256;
+    }
+}
+
+function spawnStageWave(stageIdx, cp) {
+    const unitId = db.Stages.SPAWN_UNIT[stageIdx];
+    const count  = db.Stages.SPAWN_COUNT[stageIdx];
+    const loc    = db.Stages.SPAWN_LOC[stageIdx];
+
+    CreateUnit(count, unitId, loc, cp);
+
+    s.insert(0);
+    s.append("\x1E[웨이브 시작] \x04", ptr2s(db.Stages.STAGE_NAME[stageIdx]));
+    s.DisplayAt(0);
+}
+
+function printItemInfo(itemIdx) {
+    // color 컬럼은 색상 Db, string 컬럼은 문자열 Db -> ptr2s()로 바로 출력
+    s.insert(0);
+    s.append(
+        ptr2s(db.Items.COLOR[itemIdx]),
+        ptr2s(db.Items.NAME[itemIdx]),
+        "\x04 - 가격: ", db.Items.PRICE[itemIdx],
+        " / 공격력 +", db.Items.ATK_BONUS[itemIdx]
+    );
+    s.DisplayAt(1);
+}
+
+function onPluginStart() {
+    applyAllUnitStats();
+
+    // 컴파일 타임 이름 조회 예시 (트리거 부하 0)
+    const relicPrice = db.Items.ROW["전설의 유물"].PRICE;
+    const bossIdx    = db.Units.IDX["폭군 울트라리스크"];
+
+    foreach(cp : EUDLoopPlayer("Human")) {
+        setcurpl(cp);
+        printItemInfo(db.Items.IDX["전설의 유물"]);
+        spawnStageWave(0, cp);
+    }
+}

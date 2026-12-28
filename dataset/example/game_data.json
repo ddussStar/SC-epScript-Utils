@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "tables": {
+    "Units": {
+      "keyCol": "NAME",
+      "columns": [
+        {
+          "name": "NAME",
+          "type": "string"
+        },
+        {
+          "name": "UNIT_ID",
+          "type": "unit"
+        },
+        {
+          "name": "GRADE_COL",
+          "type": "color"
+        },
+        {
+          "name": "HP",
+          "type": "int"
+        },
+        {
+          "name": "ATK",
+          "type": "int"
+        },
+        {
+          "name": "IS_BOSS",
+          "type": "bool"
+        }
+      ],
+      "rows": [
+        [
+          "신병 마린",
+          "Terran Marine",
+          4,
+          120,
+          12,
+          false
+        ],
+        [
+          "정예 화염방사병",
+          "Terran Firebat",
+          2,
+          240,
+          22,
+          false
+        ],
+        [
+          "사령관 고스트",
+          "Terran Ghost",
+          30,
+          600,
+          55,
+          false
+        ],
+        [
+          "폭군 울트라리스크",
+          "Zerg Ultralisk",
+          8,
+          3500,
+          140,
+          true
+        ]
+      ]
+    },
+    "Items": {
+      "keyCol": "NAME",
+      "columns": [
+        {
+          "name": "NAME",
+          "type": "string"
+        },
+        {
+          "name": "COLOR",
+          "type": "color"
+        },
+        {
+          "name": "PRICE",
+          "type": "int"
+        },
+        {
+          "name": "ATK_BONUS",
+          "type": "int"
+        },
+        {
+          "name": "SELLABLE",
+          "type": "bool"
+        }
+      ],
+      "rows": [
+        [
+          "낡은 소총",
+          4,
+          100,
+          5,
+          true
+        ],
+        [
+          "강화 플라즈마 건",
+          2,
+          500,
+          18,
+          true
+        ],
+        [
+          "영웅의 레이저검",
+          30,
+          2000,
+          60,
+          true
+        ],
+        [
+          "전설의 유물",
+          23,
+          9999,
+          200,
+          false
+        ]
+      ]
+    },
+    "Stages": {
+      "keyCol": "STAGE_NAME",
+      "columns": [
+        {
+          "name": "STAGE_NAME",
+          "type": "string"
+        },
+        {
+          "name": "SPAWN_UNIT",
+          "type": "unit"
+        },
+        {
+          "name": "SPAWN_COUNT",
+          "type": "int"
+        },
+        {
+          "name": "SPAWN_LOC",
+          "type": "location"
+        },
+        {
+          "name": "REWARD_GOLD",
+          "type": "int"
+        }
+      ],
+      "rows": [
+        [
+          "1웨이브",
+          "Zerg Zergling",
+          10,
+          "Location 1",
+          100
+        ],
+        [
+          "2웨이브",
+          "Zerg Hydralisk",
+          8,
+          "Location 1",
+          200
+        ],
+        [
+          "보스 웨이브",
+          "Torrasque",
+          1,
+          "Location 1",
+          1000
+        ]
+      ]
+    }
+  }
+}

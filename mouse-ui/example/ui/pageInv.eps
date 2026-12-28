@@ -1,0 +1,27 @@
+import MouseUI as ui;
+import uiLoader as uiData;
+import .uiState as st;
+
+const btnToShop = ui.UIButton(uiData.inv.btnToShop.line, uiData.inv.btnToShop.x1, uiData.inv.btnToShop.x2, uiData.inv.btnToShop.align, uiData.inv.btnToShop.normalColor, uiData.inv.btnToShop.hoverColor, uiData.inv.btnToShop.clickColor);
+const page_inv  = ui.UIPage([btnToShop], 1);
+
+function init() {}
+
+function resetHover() {
+    page_inv.resetHover();
+}
+
+function draw(cp) {
+    if (IsUserCP()) {
+        page_inv.updateHover(cp);
+        if (ui.textUpdate[cp] > 0) {
+            ui.textUpdate[cp] = 0;
+            st.t.insert(0);
+            st.t.append("\x13\x1E━━━━━━ 인벤토리 ━━━━━━\n\n");
+            st.t.append("\x13", ptr2s(btnToShop.color(cp)), "[ 상점으로 돌아가기 ]");
+        }
+        st.t.DisplayAt(1);
+    }
+
+    if (btnToShop.isClicked(cp)) { st.switchPage(cp, st.PAGE_SHOP); }
+}

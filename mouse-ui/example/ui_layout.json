@@ -1,0 +1,39 @@
+{
+  "version": 2,
+  "widthScale": 1.0,
+  "pages": [
+    {
+      "name": "shop",
+      "align": 1,
+      "lines": [
+        { "line": 1, "items": [{ "type": "label", "text": "━━━━━━ 상점 메뉴 ━━━━━━", "color": 30 }] },
+        { "line": 3, "items": [
+          { "type": "button", "id": "btnBuy", "text": "[ 무기 구매 ]", "normalColor": 2, "hoverColor": 31, "clickColor": 4, "padL": 0, "padR": 0 },
+          { "type": "label", "text": "   ", "color": 4 },
+          { "type": "button", "id": "btnToInv", "text": "[ 인벤토리 ]", "normalColor": 7, "hoverColor": 23, "clickColor": 4, "padL": 0, "padR": 0 }
+        ]},
+        { "line": 5, "items": [
+          { "type": "button", "id": "btnClose", "text": "[ 닫기 ]", "normalColor": 4, "hoverColor": 8, "clickColor": 4, "padL": 0, "padR": 0 }
+        ]}
+      ],
+      "buttons": [
+        { "id": "btnBuy", "line": 3, "x1": 236, "x2": 309, "align": 1, "normalColor": 2, "hoverColor": 31, "clickColor": 4, "text": "[ 무기 구매 ]" },
+        { "id": "btnToInv", "line": 3, "x1": 324, "x2": 392, "align": 1, "normalColor": 7, "hoverColor": 23, "clickColor": 4, "text": "[ 인벤토리 ]" },
+        { "id": "btnClose", "line": 5, "x1": 295, "x2": 345, "align": 1, "normalColor": 4, "hoverColor": 8, "clickColor": 4, "text": "[ 닫기 ]" }
+      ]
+    },
+    {
+      "name": "inv",
+      "align": 1,
+      "lines": [
+        { "line": 1, "items": [{ "type": "label", "text": "━━━━━━ 인벤토리 ━━━━━━", "color": 30 }] },
+        { "line": 3, "items": [
+          { "type": "button", "id": "btnToShop", "text": "[ 상점으로 돌아가기 ]", "normalColor": 31, "hoverColor": 23, "clickColor": 4, "padL": 0, "padR": 0 }
+        ]}
+      ],
+      "buttons": [
+        { "id": "btnToShop", "line": 3, "x1": 261, "x2": 379, "align": 1, "normalColor": 31, "hoverColor": 23, "clickColor": 4, "text": "[ 상점으로 돌아가기 ]" }
+      ]
+    }
+  ]
+}

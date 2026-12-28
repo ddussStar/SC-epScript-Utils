@@ -1,0 +1,30 @@
+import MouseUI as ui;
+
+// 페이지 번호 상수 (0 = UI 닫힘)
+const PAGE_NONE = 0;
+const PAGE_SHOP = 1;
+const PAGE_INV  = 2;
+
+const t = StringBuffer(1024);
+const pageMgr = ui.PageManager();
+var _pageChanged = 0; // 비공유: 로컬 화면 호버 초기화 트리거
+
+function switchPage(cp, nextPage) {
+    if (pageMgr.get(cp) == nextPage) return;
+
+    pageMgr.set(cp, nextPage);
+
+    if (IsUserCP()) {
+        DisplayText("\n\n\n\n\n\n\n\n\n\n\n");
+        _pageChanged = 1;
+    }
+}
+
+// uiManager에서 호출해 호버 초기화 시점을 감지
+function consumePageChange() {
+    if (_pageChanged == 1) {
+        _pageChanged = 0;
+        return true;
+    }
+    return false;
+}

@@ -1,0 +1,21 @@
+import .uiState as st;
+import .pageShop as shop;
+import .pageInv as inv;
+
+function init() {
+    shop.init();
+    inv.init();
+}
+
+function render(cp) {
+    if (IsUserCP()) {
+        if (st.consumePageChange()) {
+            shop.resetHover();
+            inv.resetHover();
+        }
+    }
+
+    const cur = st.pageMgr.get(cp);
+    if (cur == st.PAGE_SHOP)      shop.draw(cp);
+    else if (cur == st.PAGE_INV)  inv.draw(cp);
+}
