@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>SC-DataSet 에디터 (StarCraft EUD 전용 테이블)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    background: #12151c; color: #e2e8f0; display: flex; flex-direction: column; height: 100vh;
+    overflow: hidden;
+  }
+  header {
+    background: #1a1f2c; border-bottom: 1px solid #2d3748; padding: 9px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .title-wrap { display: flex; align-items: center; gap: 10px; }
+  header h1 { margin: 0; font-size: 15px; color: #63b3ed; letter-spacing: 0.4px; }
+  .file-badge {
+    font-size: 11px; padding: 3px 8px; border-radius: 4px;
+    background: #111622; border: 1px solid #2d3748; color: #a0aec0;
+  }
+  .file-badge.dirty { border-color: #d69e2e; color: #f6e05e; }
+  .file-badge.linked { border-color: #38a169; color: #9ae6b4; }
+  .toolbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button {
+    background: #2b3548; color: #e2e8f0; border: 1px solid #4a5568; border-radius: 5px;
+    padding: 5px 10px; font-size: 12px; cursor: pointer; transition: 0.12s;
+  }
+  button:hover:not(:disabled) { background: #3b4861; border-color: #63b3ed; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: #2b6cb0; border-color: #4299e1; color: #fff; font-weight: bold; }
+  button.primary:hover:not(:disabled) { background: #3182ce; }
+  button.green { background: #22543d; border-color: #38a169; color: #c6f6d5; }
+  button.green:hover:not(:disabled) { background: #276749; }
+  button.danger { background: #742a2a; border-color: #c53030; color: #fed7d7; }
+  button.danger:hover:not(:disabled) { background: #9b2c2c; }
+  button.subtle { background: #1f2533; border-color: #3a455a; color: #cbd5e0; padding: 4px 8px; font-size: 11px; }
+  input, select {
+    background: #0f131a; color: #e2e8f0; border: 1px solid #4a5568; border-radius: 4px;
+    padding: 5px 8px; font-size: 12px;
+  }
+  input:focus, select:focus { outline: none; border-color: #63b3ed; }
+  .divider { width: 1px; height: 20px; background: #2d3748; margin: 0 2px; }
+
+  .workspace { display: flex; flex: 1; overflow: hidden; }
+  .sidebar {
+    width: 230px; background: #171b26; border-right: 1px solid #2d3748;
+    padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; flex-shrink: 0;
+  }
+  .section-title { font-size: 11px; text-transform: uppercase; color: #a0aec0; font-weight: bold; margin-bottom: 4px; }
+  .table-item {
+    padding: 7px 10px; border-radius: 5px; cursor: pointer; font-size: 13px;
+    display: flex; justify-content: space-between; align-items: center;
+    background: #1f2533; margin-bottom: 4px; border: 1px solid transparent;
+  }
+  .table-item:hover { background: #262e40; }
+  .table-item.active { background: #2a4365; border-color: #63b3ed; color: #fff; font-weight: bold; }
+  .badge { font-size: 10px; padding: 1px 6px; border-radius: 3px; background: #1a202c; color: #a0aec0; }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+  .field label { font-size: 11px; color: #a0aec0; }
+  .hint { font-size: 11px; color: #718096; line-height: 1.48; }
+
+  .main {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 12px; gap: 10px;
+  }
+  .sheet-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    background: #171b26; border: 1px solid #2d3748; border-radius: 6px; padding: 8px 12px;
+  }
+  .sheet-bar-left, .sheet-bar-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .grid-wrap {
+    flex: 1; overflow: auto; background: #131720; border: 1px solid #2d3748; border-radius: 6px;
+    position: relative;
+  }
+  table.grid {
+    border-collapse: collapse; width: max-content; min-width: 100%; font-size: 12px;
+  }
+  table.grid th, table.grid td {
+    border: 1px solid #252d3d; padding: 0; vertical-align: middle;
+  }
+  table.grid thead th {
+    position: sticky; top: 0; z-index: 5; background: #1b2232;
+    color: #e2e8f0; text-align: left; user-select: none;
+  }
+  .th-idx {
+    width: 48px; text-align: center !important; color: #718096 !important; font-size: 11px;
+    position: sticky; left: 0; z-index: 6 !important;
+  }
+  .th-actions { width: 86px; text-align: center !important; font-size: 11px; color: #718096 !important; }
+  .col-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 8px; min-width: 125px; cursor: pointer;
+  }
+  .col-header:hover { background: #232c40; }
+  .col-header.selected-col { background: #2a4365; box-shadow: inset 0 -2px 0 #63b3ed; }
+  .col-name-wrap { display: flex; align-items: center; gap: 5px; font-weight: bold; }
+  .key-star { color: #f6e05e; font-size: 11px; }
+  .type-pill {
+    font-size: 10px; padding: 1px 5px; border-radius: 3px; font-weight: normal;
+    text-transform: uppercase; letter-spacing: 0.3px;
+  }
+  .type-int      { background: #1e3a5f; color: #90cdf4; }
+  .type-string   { background: #22543d; color: #9ae6b4; }
+  .type-bool     { background: #44337a; color: #d6bcfa; }
+  .type-unit     { background: #744210; color: #fbd38d; }
+  .type-color    { background: #702459; color: #fbb6ce; }
+  .type-location { background: #234e52; color: #81e6d9; }
+  .type-upgrade  { background: #5a2a2a; color: #feb2b2; }
+
+  .td-idx {
+    text-align: center; color: #718096; background: #161b26; font-family: Consolas, monospace;
+    font-size: 11px; position: sticky; left: 0; z-index: 2; padding: 0 6px !important;
+  }
+  .td-actions {
+    background: #161b26; text-align: center; white-space: nowrap; padding: 2px 4px !important;
+  }
+  .td-actions button {
+    padding: 2px 5px; font-size: 10px; border-radius: 3px; margin: 0 1px;
+  }
+  tr:hover td:not(.td-idx):not(.td-actions) { background: rgba(99, 179, 237, 0.04); }
+  tr.selected-row td.td-idx { background: #2a4365; color: #fff; font-weight: bold; }
+
+  .cell-input {
+    width: 100%; min-width: 110px; height: 30px; border: none; border-radius: 0;
+    background: transparent; color: #e2e8f0; padding: 4px 8px; font-size: 12px;
+  }
+  .cell-input:focus {
+    background: #0d111a; box-shadow: inset 0 0 0 2px #4299e1;
+  }
+  .cell-input.num-input { text-align: right; font-family: Consolas, monospace; color: #90cdf4; }
+  .cell-bool {
+    display: flex; align-items: center; justify-content: center; height: 30px; cursor: pointer; gap: 5px;
+    user-select: none; font-size: 11px;
+  }
+  .cell-bool input { width: 15px; height: 15px; cursor: pointer; accent-color: #805ad5; }
+  .cell-color-wrap {
+    display: flex; align-items: center; gap: 6px; padding: 2px 6px; height: 30px;
+  }
+  .color-dot {
+    width: 14px; height: 14px; border-radius: 3px; border: 1px solid #4a5568; flex-shrink: 0;
+  }
+  .cell-select {
+    width: 100%; height: 26px; border: none; background: transparent; color: #e2e8f0;
+    font-size: 12px; padding: 0 4px; cursor: pointer;
+  }
+  .cell-select option { background: #171b26; color: #e2e8f0; }
+  .cell-unit-wrap {
+    display: flex; align-items: center; height: 30px; position: relative;
+  }
+  .cell-unit-wrap input {
+    width: 100%; min-width: 170px; height: 30px; border: none; border-radius: 0;
+    background: transparent; color: #fbd38d; padding: 4px 26px 4px 8px; font-size: 12px;
+  }
+  .cell-unit-wrap input:focus { background: #0d111a; box-shadow: inset 0 0 0 2px #ed8936; }
+  .unit-pick-btn {
+    position: absolute; right: 3px; top: 4px; padding: 2px 5px; font-size: 10px;
+    background: #2d3748; border: 1px solid #4a5568; border-radius: 3px; color: #cbd5e0;
+  }
+
+  /* 컬럼 속성 바 (헤더 클릭 시 표시) */
+  .col-editor-bar {
+    background: #1b2232; border: 1px solid #4299e1; border-radius: 6px; padding: 8px 12px;
+    display: none; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .col-editor-bar.open { display: flex; }
+  .col-editor-bar label { font-size: 11px; color: #a0aec0; margin-right: 4px; }
+
+  /* 하단 epScript 미리보기 */
+  .eps-panel {
+    background: #171b26; border: 1px solid #2d3748; border-radius: 6px; padding: 8px 12px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .eps-panel.collapsed pre { display: none; }
+  pre {
+    background: #0d1017; border: 1px solid #2d3748; border-radius: 5px; padding: 10px;
+    font-size: 11px; color: #a0f0c5; overflow: auto; max-height: 165px; margin: 0;
+    font-family: Consolas, monospace; line-height: 1.45;
+  }
+
+  /* 모달 (유닛 피커 / 표 붙여넣기) */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none;
+    align-items: center; justify-content: center; z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #1a202c; border: 1px solid #4a5568; border-radius: 8px; padding: 14px;
+    width: 480px; max-width: 92vw; max-height: 82vh; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+  }
+  .modal h3 { margin: 0; font-size: 14px; color: #63b3ed; }
+  .unit-list {
+    flex: 1; overflow-y: auto; max-height: 340px; border: 1px solid #2d3748; border-radius: 5px;
+    background: #11151e;
+  }
+  .unit-row {
+    padding: 6px 10px; display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer; border-bottom: 1px solid #1e2533; font-size: 12px;
+  }
+  .unit-row:hover { background: #2a4365; color: #fff; }
+  .unit-id { color: #718096; font-family: Consolas, monospace; width: 34px; display: inline-block; }
+  .unit-kr { color: #9ae6b4; font-size: 11px; }
+  textarea.paste-area {
+    width: 100%; height: 180px; background: #0d1017; color: #e2e8f0;
+    border: 1px solid #4a5568; border-radius: 5px; padding: 8px;
+    font-family: Consolas, monospace; font-size: 12px; resize: vertical;
+  }
+
+  .toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: #2b6cb0; color: #fff; padding: 7px 14px; border-radius: 6px;
+    font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.45); opacity: 0;
+    pointer-events: none; transition: opacity 0.2s; z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="title-wrap">
+    <h1>SC-DataSet 에디터</h1>
+    <span id="fileBadge" class="file-badge">새 파일 (미연결)</span>
+  </div>
+  <div class="toolbar">
+    <button id="btnUndo" onclick="undo()" title="실행 취소 (Ctrl+Z)" disabled>↩ 취소</button>
+    <button id="btnRedo" onclick="redo()" title="다시 실행 (Ctrl+Y)" disabled>↪ 다시</button>
+    <span class="divider"></span>
+    <button onclick="openJsonFile()" title="game_data.json 열기 (크롬/엣지에서는 Ctrl+S 덮어쓰기 연동)">📂 JSON 열기</button>
+    <input type="file" id="fallbackFileInput" accept=".json" style="display:none" onchange="handleFallbackOpen(event)">
+    <button class="primary" onclick="saveJsonFile(false)" title="Ctrl+S (파일 연결 시 즉시 덮어쓰기)">💾 저장 (Ctrl+S)</button>
+    <button onclick="saveJsonFile(true)" title="새 파일로 저장 / 다운로드">다른 이름 저장</button>
+    <span class="divider"></span>
+    <button class="green" onclick="openPasteModal()" title="엑셀/구글시트에서 복사한 표를 한 번에 붙여넣기">📋 엑셀 표 붙여넣기</button>
+    <button onclick="exportCurrentCsv()" title="현재 테이블을 CSV로 내보내기">CSV 내보내기</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <!-- 좌측: 테이블(DataSet) 목록 -->
+  <aside class="sidebar">
+    <div>
+      <div class="section-title">테이블 목록 (DataSet)</div>
+      <div id="tableList"></div>
+      <div style="display:flex; gap:6px; margin-top:6px;">
+        <button style="flex:1" onclick="addTable()">+ 새 테이블</button>
+        <button style="flex:1" onclick="duplicateTable()">복제</button>
+      </div>
+    </div>
+
+    <hr style="border-color:#2d3748; width:100%">
+
+    <div>
+      <div class="section-title">현재 테이블 설정</div>
+      <div class="field">
+        <label>테이블 이름 (영문/숫자/_)</label>
+        <input id="tableNameInput" onchange="renameCurrentTable(this.value)">
+      </div>
+      <div class="field">
+        <label>키 컬럼 (ROW["이름"] / IDX["이름"] 기준)</label>
+        <select id="keyColSelect" onchange="setKeyCol(this.value)"></select>
+      </div>
+      <button class="danger" style="width:100%; margin-top:4px" onclick="deleteCurrentTable()">현재 테이블 삭제</button>
+    </div>
+
+    <hr style="border-color:#2d3748; width:100%">
+
+    <div class="hint">
+      <b>스타 전용 컬럼 타입:</b><br>
+      • <b>unit</b>: <code>EncodeUnit</code> 자동 변환 (<code>TrgUnit</code> 바로 투입)<br>
+      • <b>color</b>: 스타 텍스트 색코드(<code>\x04</code> 등) → <code>ptr2s()</code>로 출력<br>
+      • <b>location</b>: <code>EncodeLocation</code> 자동 변환<br>
+      • <b>upgrade</b>: <code>EncodeUpgrade</code> 자동 변환<br><br>
+      <b>빠른 팁:</b><br>
+      • 크롬/엣지에서 <b>📂 JSON 열기</b>로 <code>game_data.json</code>을 한 번 열어두면 이후 <b>Ctrl+S</b>로 즉시 덮어쓰기됩니다.<br>
+      • 컬럼 헤더를 클릭하면 이름·타입 변경 및 좌우 이동이 가능합니다.
+    </div>
+  </aside>
+
+  <!-- 중앙: 스프레드시트 + 컬럼 편집바 + epScript 미리보기 -->
+  <main class="main">
+    <div class="sheet-bar">
+      <div class="sheet-bar-left">
+        <strong id="curTableTitle" style="color:#90cdf4; font-size:13px;">Units</strong>
+        <span id="curTableStats" class="badge">0행 × 0열</span>
+        <input id="searchInput" placeholder="행 검색..." style="width:160px" oninput="renderGrid()">
+      </div>
+      <div class="sheet-bar-right">
+        <button class="primary" onclick="addRow()">+ 행 추가</button>
+        <button onclick="addColumn()">+ 컬럼 추가</button>
+      </div>
+    </div>
+
+    <!-- 컬럼 편집 바 -->
+    <div id="colEditorBar" class="col-editor-bar">
+      <strong style="font-size:12px; color:#63b3ed;">컬럼 편집:</strong>
+      <div>
+        <label>이름</label>
+        <input id="editColName" style="width:130px" onchange="applyColRename(this.value)">
+      </div>
+      <div>
+        <label>타입</label>
+        <select id="editColType" onchange="applyColType(this.value)">
+          <option value="int">int (정수)</option>
+          <option value="string">string (문자열 Db)</option>
+          <option value="bool">bool (참/거짓 1/0)</option>
+          <option value="unit">unit (스타 유닛 ID)</option>
+          <option value="color">color (스타 텍스트 색코드)</option>
+          <option value="location">location (로케이션)</option>
+          <option value="upgrade">upgrade (업그레이드)</option>
+        </select>
+      </div>
+      <div style="display:flex; gap:4px; margin-left:auto;">
+        <button class="subtle" onclick="moveSelectedCol(-1)">◀ 왼쪽</button>
+        <button class="subtle" onclick="moveSelectedCol(1)">▶ 오른쪽</button>
+        <button class="danger" style="padding:4px 8px; font-size:11px;" onclick="deleteSelectedCol()">컬럼 삭제</button>
+        <button class="subtle" onclick="closeColEditor()">닫기</button>
+      </div>
+    </div>
+
+    <!-- 메인 데이터 그리드 -->
+    <div class="grid-wrap" id="gridWrap">
+      <table class="grid" id="dataGrid"></table>
+    </div>
+
+    <!-- 하단 epScript 사용 예시 -->
+    <div class="eps-panel" id="epsPanel">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="section-title" style="margin:0">자동 생성된 epScript 사용 예시 (참고/복사용)</div>
+        <div style="display:flex; gap:6px;">
+          <button class="subtle" onclick="copyEpsCode()">코드 복사</button>
+          <button class="subtle" id="btnToggleEps" onclick="toggleEpsPanel()">접기</button>
+        </div>
+      </div>
+      <pre id="epsPreview"></pre>
+    </div>
+  </main>
+</div>
+
+<!-- 스타 유닛 검색 모달 -->
+<div id="unitModal" class="modal-backdrop" onclick="if(event.target===this) closeUnitModal()">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3>스타크래프트 유닛 선택 (EncodeUnit)</h3>
+      <button class="subtle" onclick="closeUnitModal()">닫기 (ESC)</button>
+    </div>
+    <input id="unitSearchInput" placeholder="영문명, 한글명, 또는 유닛 ID(0~227) 검색... 예: 마린, Marine, 0" oninput="renderUnitModalList()">
+    <div id="unitModalList" class="unit-list"></div>
+    <div class="hint">※ 맵 에디터에서 이름을 바꾼 커스텀 유닛이나 영웅은 셀에 직접 입력해도 <code>EncodeUnit()</code>이 인식합니다.</div>
+  </div>
+</div>
+
+<!-- 엑셀/구글시트 표 붙여넣기 모달 -->
+<div id="pasteModal" class="modal-backdrop" onclick="if(event.target===this) closePasteModal()">
+  <div class="modal" style="width:580px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3>엑셀 / 구글 시트 표 붙여넣기</h3>
+      <button class="subtle" onclick="closePasteModal()">닫기</button>
+    </div>
+    <div class="hint">
+      엑셀이나 구글 시트에서 표 영역을 복사(<code>Ctrl+C</code>)한 뒤 아래 칸에 붙여넣으세요(<code>Ctrl+V</code>).<br>
+      탭(Tab)으로 구분된 열을 자동으로 현재 테이블에 채워 넣습니다.
+    </div>
+    <textarea id="pasteTextarea" class="paste-area" placeholder="NAME	UNIT_ID	HP	ATK&#10;마린	Terran Marine	120	12&#10;파벳	Terran Firebat	200	20"></textarea>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+      <label style="font-size:12px; cursor:pointer; display:flex; align-items:center; gap:5px;">
+        <input type="checkbox" id="pasteHasHeader"> 첫 줄을 컬럼 헤더로 덮어쓰기 (체크 해제 시 데이터 행으로 추가)
+      </label>
+      <div style="display:flex; gap:6px;">
+        <button onclick="applyPaste(false)">기존 행 뒤에 추가</button>
+        <button class="primary" onclick="applyPaste(true)">현재 테이블 덮어쓰기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// =========================================================
+// 스타크래프트 텍스트 색상 팔레트 (MouseUI와 동일 규격)
+// =========================================================
+const SC_COLORS = [
+  { code: 4,  name: '흰색 (\\x04)',     hex: '#e8e8e8' },
+  { code: 2,  name: '파랑 (\\x02)',     hex: '#8899ff' },
+  { code: 3,  name: '노랑 (\\x03)',     hex: '#f5e050' },
+  { code: 5,  name: '회색 (\\x05)',     hex: '#808080' },
+  { code: 6,  name: '빨강 (\\x06)',     hex: '#ff4444' },
+  { code: 7,  name: '초록 (\\x07)',     hex: '#44dd44' },
+  { code: 8,  name: '진빨강 (\\x08)',   hex: '#e02020' },
+  { code: 23, name: '밝노랑 (\\x17)',   hex: '#ffff66' },
+  { code: 30, name: '주황 (\\x1E)',     hex: '#ff9933' },
+  { code: 31, name: '하늘 (\\x1F)',     hex: '#44eeff' },
+];
+const COLOR_HEX = Object.fromEntries(SC_COLORS.map(c => [c.code, c.hex]));
+
+// =========================================================
+// 스타크래프트 브루드워 주요 유닛 목록 (ID, 공식 영문명, 한글 별칭)
+// =========================================================
+const SC_UNITS = [
+  [0, "Terran Marine", "테란 마린"],
+  [1, "Terran Ghost", "테란 고스트"],
+  [2, "Terran Vulture", "테란 벌처"],
+  [3, "Terran Goliath", "테란 골리앗"],
+  [5, "Terran Siege Tank (Tank Mode)", "시즈 탱크 (탱크 모드)"],
+  [7, "Terran SCV", "테란 SCV"],
+  [8, "Terran Wraith", "테란 레이스"],
+  [9, "Terran Science Vessel", "사이언스 베슬"],
+  [10, "Gui Montag", "귀 몽타그 (파벳 영웅)"],
+  [11, "Terran Dropship", "테란 드랍십"],
+  [12, "Terran Battlecruiser", "테란 배틀크루저"],
+  [13, "Vulture Spider Mine", "스파이더 마인"],
+  [14, "Nuclear Missile", "핵 미사일"],
+  [15, "Terran Civilian", "시민 (시빌리언)"],
+  [16, "Sarah Kerrigan", "사라 케리건 (고스트 영웅)"],
+  [17, "Alan Schezar", "알란 셰자르 (골리앗 영웅)"],
+  [19, "Jim Raynor (Vulture)", "짐 레이너 (벌처)"],
+  [20, "Jim Raynor (Marine)", "짐 레이너 (마린)"],
+  [21, "Tom Kazansky", "톰 카잔스키 (레이스 영웅)"],
+  [22, "Magellan", "마젤란 (베슬 영웅)"],
+  [23, "Edmund Duke (Tank Mode)", "에드먼드 듀크 (탱크)"],
+  [25, "Edmund Duke (Siege Mode)", "에드먼드 듀크 (시즈)"],
+  [27, "Arcturus Mengsk", "아크튜러스 멩스크 (배틀)"],
+  [28, "Hyperion", "히페리온 (배틀 영웅)"],
+  [29, "Norad II", "노라드 II (배틀 영웅)"],
+  [30, "Terran Siege Tank (Siege Mode)", "시즈 탱크 (시즈 모드)"],
+  [32, "Terran Firebat", "테란 파이어뱃"],
+  [33, "Scanner Sweep", "스캐너 스윕"],
+  [34, "Terran Medic", "테란 메딕"],
+  [35, "Zerg Larva", "저그 라바"],
+  [36, "Zerg Egg", "저그 에그"],
+  [37, "Zerg Zergling", "저그 저글링"],
+  [38, "Zerg Hydralisk", "저그 히드라리스크"],
+  [39, "Zerg Ultralisk", "저그 울트라리스크"],
+  [40, "Zerg Broodling", "저그 브루들링"],
+  [41, "Zerg Drone", "저그 드론"],
+  [42, "Zerg Overlord", "저그 오버로드"],
+  [43, "Zerg Mutalisk", "저그 뮤탈리스크"],
+  [44, "Zerg Guardian", "저그 가디언"],
+  [45, "Zerg Queen", "저그 퀸"],
+  [46, "Zerg Defiler", "저그 디파일러"],
+  [47, "Zerg Scourge", "저그 스커지"],
+  [48, "Torrasque", "토라스크 (울트라 영웅)"],
+  [49, "Matriarch", "메이트리아크 (퀸 영웅)"],
+  [50, "Infested Terran", "감염된 테란"],
+  [51, "Infested Kerrigan", "감염된 케리건"],
+  [52, "Unclean One", "언클린 원 (디파일러 영웅)"],
+  [53, "Hunter Killer", "헌터 킬러 (히드라 영웅)"],
+  [54, "Devouring One", "디바우어링 원 (저글링 영웅)"],
+  [55, "Kukulza (Mutalisk)", "쿠쿨자 (뮤탈 영웅)"],
+  [56, "Kukulza (Guardian)", "쿠쿨자 (가디언 영웅)"],
+  [57, "Yggdrasill", "이그드라실 (오버로드 영웅)"],
+  [58, "Terran Valkyrie", "테란 발키리"],
+  [60, "Protoss Corsair", "프로토스 커세어"],
+  [61, "Protoss Dark Templar", "프로토스 다크 템플러"],
+  [62, "Zerg Devourer", "저그 디바우러"],
+  [63, "Protoss Dark Archon", "프로토스 다크 아칸"],
+  [64, "Protoss Probe", "프로토스 프로브"],
+  [65, "Protoss Zealot", "프로토스 질럿"],
+  [66, "Protoss Dragoon", "프로토스 드라군"],
+  [67, "Protoss High Templar", "프로토스 하이 템플러"],
+  [68, "Protoss Archon", "프로토스 아칸"],
+  [69, "Protoss Shuttle", "프로토스 셔틀"],
+  [70, "Protoss Scout", "프로토스 스카웃"],
+  [71, "Protoss Arbiter", "프로토스 아비터"],
+  [72, "Protoss Carrier", "프로토스 캐리어"],
+  [73, "Protoss Interceptor", "프로토스 인터셉터"],
+  [74, "Dark Templar (Hero)", "다크 템플러 (영웅)"],
+  [75, "Zeratul", "제라툴"],
+  [76, "Tassadar/Zeratul (Archon)", "태사다르/제라툴 아칸"],
+  [77, "Fenix (Zealot)", "피닉스 (질럿)"],
+  [78, "Fenix (Dragoon)", "피닉스 (드라군)"],
+  [79, "Tassadar", "태사다르"],
+  [80, "Mojo", "모조 (스카웃 영웅)"],
+  [81, "Warbringer", "워브링거 (리버 영웅)"],
+  [82, "Gantrithor", "간트리서 (캐리어 영웅)"],
+  [83, "Protoss Reaver", "프로토스 리버"],
+  [84, "Protoss Observer", "프로토스 옵저버"],
+  [85, "Protoss Scarab", "프로토스 스캐럽"],
+  [86, "Danimoth", "다니모스 (아비터 영웅)"],
+  [87, "Aldaris", "알다리스 (하템 영웅)"],
+  [88, "Artanis", "아르타니스 (스카웃 영웅)"],
+  [89, "Rhynadon", "리나돈 (중립 동물)"],
+  [90, "Bengalaas", "벵갈라스 (중립 동물)"],
+  [93, "Scantid", "스캔티드 (중립 동물)"],
+  [94, "Kakaru", "카카루 (중립 동물)"],
+  [95, "Ragnasaur", "라그나사우르 (중립 동물)"],
+  [96, "Ursadon", "우르사돈 (중립 동물)"],
+  [97, "Lurker Egg", "러커 에그"],
+  [98, "Raszagal", "라자갈 (커세어 영웅)"],
+  [99, "Samir Duran", "사미르 듀란"],
+  [100, "Alexei Stukov", "알렉세이 스투코프"],
+  [102, "Gerard DuGalle", "제라드 듀갈"],
+  [103, "Zerg Lurker", "저그 러커"],
+  [104, "Infested Duran", "감염된 듀란"],
+  [106, "Terran Command Center", "커맨드 센터"],
+  [107, "Terran Comsat Station", "컴샛 스테이션"],
+  [108, "Terran Nuclear Silo", "뉴클리어 사일로"],
+  [109, "Terran Supply Depot", "서플라이 디폿"],
+  [110, "Terran Refinery", "리파이너리"],
+  [111, "Terran Barracks", "배럭스"],
+  [112, "Terran Academy", "아카데미"],
+  [113, "Terran Factory", "팩토리"],
+  [114, "Terran Starport", "스타포트"],
+  [115, "Terran Control Tower", "컨트롤 타워"],
+  [116, "Terran Science Facility", "사이언스 퍼실리티"],
+  [122, "Terran Engineering Bay", "엔지니어링 베이"],
+  [123, "Terran Armory", "아머리"],
+  [124, "Terran Missile Turret", "미사일 터렛"],
+  [125, "Terran Bunker", "벙커"],
+  [130, "Infested Command Center", "감염된 커맨드 센터"],
+  [131, "Zerg Hatchery", "해처리"],
+  [132, "Zerg Lair", "레어"],
+  [133, "Zerg Hive", "하이브"],
+  [134, "Zerg Nydus Canal", "나이더스 커널"],
+  [135, "Zerg Hydralisk Den", "히드라리스크 덴"],
+  [136, "Zerg Defiler Mound", "디파일러 마운드"],
+  [137, "Zerg Greater Spire", "그레이터 스파이어"],
+  [138, "Zerg Queen's Nest", "퀸즈 네스트"],
+  [139, "Zerg Evolution Chamber", "에볼루션 챔버"],
+  [140, "Zerg Ultralisk Cavern", "울트라리스크 캐번"],
+  [141, "Zerg Spire", "스파이어"],
+  [142, "Zerg Spawning Pool", "스포닝 풀"],
+  [143, "Zerg Creep Colony", "크립 콜로니"],
+  [144, "Zerg Spore Colony", "스포어 콜로니"],
+  [146, "Zerg Sunken Colony", "성큰 콜로니"],
+  [149, "Zerg Extractor", "익스트랙터"],
+  [154, "Protoss Nexus", "넥서스"],
+  [155, "Protoss Robotics Facility", "로보틱스 퍼실리티"],
+  [156, "Protoss Pylon", "파일런"],
+  [157, "Protoss Observatory", "옵저버토리"],
+  [159, "Protoss Photon Cannon", "포톤 캐논"],
+  [160, "Protoss Gateway", "게이트웨이"],
+  [162, "Protoss Cybernetics Core", "사이버네틱스 코어"],
+  [163, "Protoss Citadel of Adun", "아둔의 성채"],
+  [164, "Protoss Forge", "포지"],
+  [165, "Protoss Stargate", "스타게이트"],
+  [167, "Protoss Fleet Beacon", "플릿 비콘"],
+  [168, "Protoss Arbiter Tribunal", "아비터 트리뷰널"],
+  [169, "Protoss Robotics Support Bay", "로보틱스 서포트 베이"],
+  [170, "Protoss Shield Battery", "실드 배터리"],
+  [171, "Protoss Assimilator", "어시밀레이터"],
+  [176, "Mineral Field (Type 1)", "미네랄 필드"],
+  [188, "Vespene Geyser", "베스핀 가스"],
+  [214, "Protoss Beacon", "프로토스 비콘"],
+  [215, "Terran Beacon", "테란 비콘"],
+  [216, "Zerg Beacon", "저그 비콘"]
+];
+
+// =========================================================
+// 상태 관리
+// =========================================================
+let state = {
+  version: 1,
+  tables: {
+    Units: {
+      keyCol: "NAME",
+      columns: [
+        { name: "NAME", type: "string" },
+        { name: "UNIT_ID", type: "unit" },
+        { name: "GRADE_COL", type: "color" },
+        { name: "HP", type: "int" },
+        { name: "ATK", type: "int" },
+        { name: "IS_BOSS", type: "bool" }
+      ],
+      rows: [
+        ["신병 마린", "Terran Marine", 4, 120, 12, false],
+        ["정예 화염방사병", "Terran Firebat", 2, 240, 22, false],
+        ["사령관 고스트", "Terran Ghost", 30, 600, 55, false],
+        ["폭군 울트라리스크", "Zerg Ultralisk", 8, 3500, 140, true]
+      ]
+    },
+    Items: {
+      keyCol: "NAME",
+      columns: [
+        { name: "NAME", type: "string" },
+        { name: "COLOR", type: "color" },
+        { name: "PRICE", type: "int" },
+        { name: "ATK_BONUS", type: "int" },
+        { name: "SELLABLE", type: "bool" }
+      ],
+      rows: [
+        ["낡은 소총", 4, 100, 5, true],
+        ["강화 플라즈마 건", 2, 500, 18, true],
+        ["영웅의 레이저검", 30, 2000, 60, true],
+        ["전설의 유물", 23, 9999, 200, false]
+      ]
+    },
+    Stages: {
+      keyCol: "STAGE_NAME",
+      columns: [
+        { name: "STAGE_NAME", type: "string" },
+        { name: "SPAWN_UNIT", type: "unit" },
+        { name: "SPAWN_COUNT", type: "int" },
+        { name: "SPAWN_LOC", type: "location" },
+        { name: "REWARD_GOLD", type: "int" }
+      ],
+      rows: [
+        ["1웨이브", "Zerg Zergling", 10, "Location 1", 100],
+        ["2웨이브", "Zerg Hydralisk", 8, "Location 1", 200],
+        ["보스 웨이브", "Torrasque", 1, "Location 1", 1000]
+      ]
+    }
+  }
+};
+
+let curTable = "Units";
+let selectedColIdx = -1;
+let fileHandle = null;
+let linkedFileName = "";
+let isDirty = false;
+let epsCollapsed = false;
+
+// Unit modal target cell
+let unitPickerTarget = null; // { rIdx, cIdx }
+
+// Undo / Redo
+const MAX_HISTORY = 50;
+let undoStack = [];
+let redoStack = [];
+let continuousSaved = false;
+let toastTimer = null;
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+function updateFileBadge() {
+  const el = document.getElementById('fileBadge');
+  const baseName = linkedFileName || '새 파일 (미연결)';
+  if (isDirty) {
+    el.className = 'file-badge dirty';
+    el.textContent = `● ${baseName} (수정됨)`;
+  } else if (fileHandle) {
+    el.className = 'file-badge linked';
+    el.textContent = `✓ ${baseName} (연결됨)`;
+  } else {
+    el.className = 'file-badge';
+    el.textContent = baseName;
+  }
+}
+
+function markDirty() {
+  isDirty = true;
+  updateFileBadge();
+}
+
+function makeSnapshot() {
+  return JSON.stringify({ state, curTable, selectedColIdx });
+}
+
+function pushHistory() {
+  const snap = makeSnapshot();
+  if (undoStack.length && undoStack[undoStack.length - 1] === snap) return;
+  undoStack.push(snap);
+  if (undoStack.length > MAX_HISTORY) undoStack.shift();
+  redoStack = [];
+  markDirty();
+  updateHistoryButtons();
+}
+
+function beginContinuousEdit() { continuousSaved = false; }
+function ensureContinuousHistory() {
+  if (!continuousSaved) {
+    pushHistory();
+    continuousSaved = true;
+  }
+}
+
+function undo() {
+  if (!undoStack.length) return;
+  redoStack.push(makeSnapshot());
+  const prev = JSON.parse(undoStack.pop());
+  state = prev.state;
+  curTable = state.tables[prev.curTable] ? prev.curTable : Object.keys(state.tables)[0];
+  selectedColIdx = prev.selectedColIdx;
+  continuousSaved = false;
+  markDirty();
+  renderAll();
+  showToast('실행 취소 (Undo)');
+}
+
+function redo() {
+  if (!redoStack.length) return;
+  undoStack.push(makeSnapshot());
+  const next = JSON.parse(redoStack.pop());
+  state = next.state;
+  curTable = state.tables[next.curTable] ? next.curTable : Object.keys(state.tables)[0];
+  selectedColIdx = next.selectedColIdx;
+  continuousSaved = false;
+  markDirty();
+  renderAll();
+  showToast('다시 실행 (Redo)');
+}
+
+function updateHistoryButtons() {
+  document.getElementById('btnUndo').disabled = undoStack.length === 0;
+  document.getElementById('btnRedo').disabled = redoStack.length === 0;
+}
+
+// =========================================================
+// 전역 단축키 (Ctrl+S 저장, Ctrl+Z/Y, ESC 모달 닫기)
+// =========================================================
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeUnitModal();
+    closePasteModal();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    saveJsonFile(false);
+    return;
+  }
+  const tag = document.activeElement ? document.activeElement.tagName : '';
+  const isEditing = (tag === 'INPUT' && document.activeElement.type !== 'checkbox') || tag === 'TEXTAREA';
+  if (isEditing) return;
+
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    if (e.shiftKey) redo();
+    else undo();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+    e.preventDefault();
+    redo();
+  }
+});
+
+// =========================================================
+// 헬퍼: 기본값 & 타입 변환
+// =========================================================
+function defaultValForType(type) {
+  if (type === 'string') return '';
+  if (type === 'unit') return 'Terran Marine';
+  if (type === 'color') return 4;
+  if (type === 'location') return 'Location 1';
+  if (type === 'upgrade') return 0;
+  if (type === 'bool') return false;
+  return 0;
+}
+
+function coerceValue(val, type) {
+  if (type === 'bool') {
+    if (typeof val === 'boolean') return val;
+    const s = String(val ?? '').trim().toLowerCase();
+    return ['1', 'true', 'yes', 'on', 'y'].includes(s);
+  }
+  if (type === 'color') {
+    const n = parseInt(val, 10);
+    return COLOR_HEX[n] ? n : 4;
+  }
+  if (type === 'int') {
+    if (val === '' || val === null || val === undefined) return 0;
+    const n = Number(val);
+    return Number.isFinite(n) ? Math.trunc(n) : 0;
+  }
+  return val === null || val === undefined ? '' : String(val);
+}
+
+function sanitizeIdent(str, fallback = 'Table') {
+  let s = String(str || '').trim().replace(/[^a-zA-Z0-9_]/g, '_');
+  if (!s) s = fallback;
+  if (/^[0-9]/.test(s)) s = '_' + s;
+  return s;
+}
+
+function getCurTableObj() { return state.tables[curTable]; }
+
+// =========================================================
+// 렌더링
+// =========================================================
+function renderAll() {
+  updateFileBadge();
+  updateHistoryButtons();
+  renderSidebar();
+  renderColEditorBar();
+  renderGrid();
+  renderEpsPreview();
+}
+
+function renderSidebar() {
+  const list = document.getElementById('tableList');
+  list.innerHTML = '';
+  Object.keys(state.tables).forEach(tname => {
+    const t = state.tables[tname];
+    const div = document.createElement('div');
+    div.className = 'table-item' + (tname === curTable ? ' active' : '');
+    div.innerHTML = `<span>${escapeHtml(tname)}</span><span class="badge">${t.rows.length}행</span>`;
+    div.onclick = () => { curTable = tname; selectedColIdx = -1; document.getElementById('searchInput').value = ''; renderAll(); };
+    list.appendChild(div);
+  });
+
+  const t = getCurTableObj();
+  document.getElementById('tableNameInput').value = curTable;
+  const keySel = document.getElementById('keyColSelect');
+  keySel.innerHTML = t.columns.map(c =>
+    `<option value="${escapeAttr(c.name)}" ${c.name === t.keyCol ? 'selected' : ''}>${escapeHtml(c.name)} (${c.type})</option>`
+  ).join('');
+}
+
+function renderColEditorBar() {
+  const bar = document.getElementById('colEditorBar');
+  const t = getCurTableObj();
+  if (selectedColIdx < 0 || selectedColIdx >= t.columns.length) {
+    bar.classList.remove('open');
+    return;
+  }
+  const col = t.columns[selectedColIdx];
+  bar.classList.add('open');
+  document.getElementById('editColName').value = col.name;
+  document.getElementById('editColType').value = col.type;
+}
+
+function renderGrid() {
+  const t = getCurTableObj();
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  document.getElementById('curTableTitle').textContent = curTable;
+  document.getElementById('curTableStats').textContent = `${t.rows.length}행 × ${t.columns.length}열`;
+
+  const grid = document.getElementById('dataGrid');
+  let thead = `<thead><tr><th class="th-idx">#</th>`;
+  t.columns.forEach((col, cIdx) => {
+    const isKey = (col.name === t.keyCol);
+    const selCls = (cIdx === selectedColIdx) ? ' selected-col' : '';
+    thead += `
+      <th>
+        <div class="col-header${selCls}" onclick="selectColumn(${cIdx})" title="클릭해서 컬럼 이름/타입 편집">
+          <span class="col-name-wrap">
+            ${isKey ? '<span class="key-star" title="키 컬럼 (ROW/IDX 기준)">★</span>' : ''}
+            <span>${escapeHtml(col.name)}</span>
+          </span>
+          <span class="type-pill type-${col.type}">${col.type}</span>
+        </div>
+      </th>`;
+  });
+  thead += `<th class="th-actions">행 조작</th></tr></thead>`;
+
+  let tbody = `<tbody>`;
+  t.rows.forEach((row, rIdx) => {
+    if (q) {
+      const hit = row.some(v => String(v ?? '').toLowerCase().includes(q));
+      if (!hit) return;
+    }
+    tbody += `<tr data-row="${rIdx}"><td class="td-idx">${rIdx}</td>`;
+    t.columns.forEach((col, cIdx) => {
+      const val = row[cIdx];
+      tbody += `<td>${renderCellHtml(rIdx, cIdx, col.type, val)}</td>`;
+    });
+    tbody += `
+      <td class="td-actions">
+        <button onclick="moveRow(${rIdx}, -1)" title="위로">▲</button>
+        <button onclick="moveRow(${rIdx}, 1)" title="아래로">▼</button>
+        <button onclick="duplicateRow(${rIdx})" title="행 복제">복</button>
+        <button class="danger" onclick="deleteRow(${rIdx})" title="행 삭제">×</button>
+      </td></tr>`;
+  });
+  tbody += `</tbody>`;
+
+  grid.innerHTML = thead + tbody;
+}
+
+function renderCellHtml(rIdx, cIdx, type, val) {
+  if (type === 'bool') {
+    const checked = Boolean(val);
+    return `
+      <label class="cell-bool">
+        <input type="checkbox" ${checked ? 'checked' : ''} onchange="updateCell(${rIdx}, ${cIdx}, this.checked, false)">
+        <span style="color:${checked ? '#d6bcfa' : '#718096'}">${checked ? 'TRUE (1)' : 'FALSE (0)'}</span>
+      </label>`;
+  }
+  if (type === 'color') {
+    const code = Number(val) || 4;
+    const hex = COLOR_HEX[code] || '#e8e8e8';
+    const opts = SC_COLORS.map(c =>
+      `<option value="${c.code}" ${c.code === code ? 'selected' : ''}>${c.name}</option>`
+    ).join('');
+    return `
+      <div class="cell-color-wrap">
+        <span class="color-dot" id="cdot_${rIdx}_${cIdx}" style="background:${hex}"></span>
+        <select class="cell-select" onchange="updateColorCell(${rIdx}, ${cIdx}, this.value)">${opts}</select>
+      </div>`;
+  }
+  if (type === 'unit') {
+    return `
+      <div class="cell-unit-wrap">
+        <input data-r="${rIdx}" data-c="${cIdx}" value="${escapeAttr(val ?? '')}"
+          onfocus="beginContinuousEdit()"
+          oninput="updateCell(${rIdx}, ${cIdx}, this.value, true)"
+          onkeydown="handleCellKey(event, ${rIdx}, ${cIdx})">
+        <button class="unit-pick-btn" tabindex="-1" onclick="openUnitModal(${rIdx}, ${cIdx})" title="스타 유닛 검색">🔍</button>
+      </div>`;
+  }
+  if (type === 'int') {
+    return `
+      <input type="number" class="cell-input num-input" data-r="${rIdx}" data-c="${cIdx}" value="${val ?? 0}"
+        onfocus="beginContinuousEdit()"
+        oninput="updateCell(${rIdx}, ${cIdx}, this.value, true)"
+        onkeydown="handleCellKey(event, ${rIdx}, ${cIdx})">`;
+  }
+  // string, location, upgrade
+  return `
+    <input class="cell-input" data-r="${rIdx}" data-c="${cIdx}" value="${escapeAttr(val ?? '')}"
+      onfocus="beginContinuousEdit()"
+      oninput="updateCell(${rIdx}, ${cIdx}, this.value, true)"
+      onkeydown="handleCellKey(event, ${rIdx}, ${cIdx})">`;
+}
+
+// 방향키 / Enter로 엑셀처럼 위아래 셀 이동
+function handleCellKey(e, rIdx, cIdx) {
+  if (e.key === 'Enter' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    focusCell(rIdx + 1, cIdx);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    focusCell(rIdx - 1, cIdx);
+  }
+}
+
+function focusCell(rIdx, cIdx) {
+  const el = document.querySelector(`[data-r="${rIdx}"][data-c="${cIdx}"]`);
+  if (el) { el.focus(); if (el.select) el.select(); }
+}
+
+// =========================================================
+// 데이터 편집 액션
+// =========================================================
+function updateCell(rIdx, cIdx, rawVal, continuous) {
+  const t = getCurTableObj();
+  const col = t.columns[cIdx];
+  if (!col || !t.rows[rIdx]) return;
+  if (continuous) ensureContinuousHistory();
+  else pushHistory();
+  t.rows[rIdx][cIdx] = coerceValue(rawVal, col.type);
+  if (col.type === 'bool') renderGrid();
+  renderEpsPreview();
+}
+
+function updateColorCell(rIdx, cIdx, codeStr) {
+  const code = Number(codeStr) || 4;
+  pushHistory();
+  getCurTableObj().rows[rIdx][cIdx] = code;
+  const dot = document.getElementById(`cdot_${rIdx}_${cIdx}`);
+  if (dot) dot.style.background = COLOR_HEX[code] || '#e8e8e8';
+  renderEpsPreview();
+}
+
+function addRow() {
+  pushHistory();
+  const t = getCurTableObj();
+  const newRow = t.columns.map((c, idx) => {
+    if (c.type === 'string' && idx === 0) return `항목_${t.rows.length + 1}`;
+    return defaultValForType(c.type);
+  });
+  t.rows.push(newRow);
+  renderAll();
+  focusCell(t.rows.length - 1, 0);
+}
+
+function duplicateRow(rIdx) {
+  pushHistory();
+  const t = getCurTableObj();
+  const cloned = JSON.parse(JSON.stringify(t.rows[rIdx]));
+  t.rows.splice(rIdx + 1, 0, cloned);
+  renderAll();
+}
+
+function deleteRow(rIdx) {
+  pushHistory();
+  getCurTableObj().rows.splice(rIdx, 1);
+  renderAll();
+}
+
+function moveRow(rIdx, dir) {
+  const t = getCurTableObj();
+  const ni = rIdx + dir;
+  if (ni < 0 || ni >= t.rows.length) return;
+  pushHistory();
+  [t.rows[rIdx], t.rows[ni]] = [t.rows[ni], t.rows[rIdx]];
+  renderAll();
+}
+
+// 컬럼 조작
+function selectColumn(cIdx) {
+  selectedColIdx = (selectedColIdx === cIdx) ? -1 : cIdx;
+  renderColEditorBar();
+  renderGrid();
+}
+
+function closeColEditor() {
+  selectedColIdx = -1;
+  renderColEditorBar();
+  renderGrid();
+}
+
+function addColumn() {
+  pushHistory();
+  const t = getCurTableObj();
+  const existing = new Set(t.columns.map(c => c.name));
+  let n = t.columns.length + 1;
+  while (existing.has(`COL_${n}`)) n++;
+  const name = `COL_${n}`;
+  t.columns.push({ name, type: 'int' });
+  t.rows.forEach(r => r.push(0));
+  selectedColIdx = t.columns.length - 1;
+  renderAll();
+  document.getElementById('editColName').focus();
+  document.getElementById('editColName').select();
+}
+
+function applyColRename(raw) {
+  const t = getCurTableObj();
+  if (selectedColIdx < 0) return;
+  const newName = sanitizeIdent(raw, 'COL');
+  const oldName = t.columns[selectedColIdx].name;
+  if (newName === oldName) return;
+  if (t.columns.some((c, i) => i !== selectedColIdx && c.name === newName)) {
+    alert('같은 이름의 컬럼이 이미 존재합니다.');
+    document.getElementById('editColName').value = oldName;
+    return;
+  }
+  pushHistory();
+  t.columns[selectedColIdx].name = newName;
+  if (t.keyCol === oldName) t.keyCol = newName;
+  renderAll();
+}
+
+function applyColType(newType) {
+  const t = getCurTableObj();
+  if (selectedColIdx < 0) return;
+  pushHistory();
+  t.columns[selectedColIdx].type = newType;
+  t.rows.forEach(r => {
+    r[selectedColIdx] = coerceValue(r[selectedColIdx], newType);
+  });
+  renderAll();
+}
+
+function moveSelectedCol(dir) {
+  const t = getCurTableObj();
+  const ni = selectedColIdx + dir;
+  if (selectedColIdx < 0 || ni < 0 || ni >= t.columns.length) return;
+  pushHistory();
+  [t.columns[selectedColIdx], t.columns[ni]] = [t.columns[ni], t.columns[selectedColIdx]];
+  t.rows.forEach(r => { [r[selectedColIdx], r[ni]] = [r[ni], r[selectedColIdx]]; });
+  selectedColIdx = ni;
+  renderAll();
+}
+
+function deleteSelectedCol() {
+  const t = getCurTableObj();
+  if (selectedColIdx < 0) return;
+  if (t.columns.length <= 1) return alert('최소 1개의 컬럼은 필요합니다.');
+  pushHistory();
+  const removedName = t.columns[selectedColIdx].name;
+  t.columns.splice(selectedColIdx, 1);
+  t.rows.forEach(r => r.splice(selectedColIdx, 1));
+  if (t.keyCol === removedName) t.keyCol = t.columns[0].name;
+  selectedColIdx = -1;
+  renderAll();
+}
+
+// 테이블 조작
+function addTable() {
+  pushHistory();
+  let n = Object.keys(state.tables).length + 1;
+  while (state.tables[`Table${n}`]) n++;
+  const name = `Table${n}`;
+  state.tables[name] = {
+    keyCol: "NAME",
+    columns: [
+      { name: "NAME", type: "string" },
+      { name: "VALUE", type: "int" }
+    ],
+    rows: [["항목1", 100]]
+  };
+  curTable = name;
+  selectedColIdx = -1;
+  renderAll();
+  showToast(`새 테이블 '${name}' 추가됨`);
+}
+
+function duplicateTable() {
+  pushHistory();
+  let n = 2;
+  const root = curTable.replace(/_\d+$/, '');
+  while (state.tables[`${root}_${n}`]) n++;
+  const newName = `${root}_${n}`;
+  state.tables[newName] = JSON.parse(JSON.stringify(state.tables[curTable]));
+  curTable = newName;
+  selectedColIdx = -1;
+  renderAll();
+  showToast(`'${newName}' 테이블 복제 완료`);
+}
+
+function renameCurrentTable(raw) {
+  const newName = sanitizeIdent(raw, 'Table');
+  if (newName === curTable) return;
+  if (state.tables[newName]) {
+    alert('같은 이름의 테이블이 이미 존재합니다.');
+    document.getElementById('tableNameInput').value = curTable;
+    return;
+  }
+  pushHistory();
+  const ordered = {};
+  Object.keys(state.tables).forEach(k => {
+    ordered[k === curTable ? newName : k] = state.tables[k];
+  });
+  state.tables = ordered;
+  curTable = newName;
+  renderAll();
+}
+
+function setKeyCol(colName) {
+  pushHistory();
+  getCurTableObj().keyCol = colName;
+  renderAll();
+}
+
+function deleteCurrentTable() {
+  const keys = Object.keys(state.tables);
+  if (keys.length <= 1) return alert('최소 1개의 테이블은 필요합니다.');
+  pushHistory();
+  const removed = curTable;
+  delete state.tables[curTable];
+  curTable = Object.keys(state.tables)[0];
+  selectedColIdx = -1;
+  renderAll();
+  showToast(`'${removed}' 삭제됨 (Ctrl+Z로 복구 가능)`);
+}
+
+// =========================================================
+// 스타 유닛 검색 모달
+// =========================================================
+function openUnitModal(rIdx, cIdx) {
+  unitPickerTarget = { rIdx, cIdx };
+  const inp = document.getElementById('unitSearchInput');
+  inp.value = '';
+  document.getElementById('unitModal').classList.add('open');
+  renderUnitModalList();
+  setTimeout(() => inp.focus(), 20);
+}
+
+function closeUnitModal() {
+  document.getElementById('unitModal').classList.remove('open');
+  unitPickerTarget = null;
+}
+
+function renderUnitModalList() {
+  const q = document.getElementById('unitSearchInput').value.trim().toLowerCase();
+  const list = document.getElementById('unitModalList');
+  const filtered = SC_UNITS.filter(([id, en, kr]) =>
+    !q || String(id) === q || en.toLowerCase().includes(q) || kr.toLowerCase().includes(q)
+  );
+  list.innerHTML = filtered.map(([id, en, kr]) => `
+    <div class="unit-row" onclick="pickUnit('${escapeAttr(en)}')">
+      <span><span class="unit-id">#${id}</span> <b>${escapeHtml(en)}</b></span>
+      <span class="unit-kr">${escapeHtml(kr)}</span>
+    </div>
+  `).join('') || '<div class="hint" style="padding:12px;">검색 결과가 없습니다.</div>';
+}
+
+function pickUnit(unitName) {
+  if (!unitPickerTarget) return;
+  const { rIdx, cIdx } = unitPickerTarget;
+  pushHistory();
+  getCurTableObj().rows[rIdx][cIdx] = unitName;
+  closeUnitModal();
+  renderAll();
+}
+
+// =========================================================
+// 엑셀 / 구글 시트 표 붙여넣기 (TSV 파서)
+// =========================================================
+function openPasteModal() {
+  document.getElementById('pasteTextarea').value = '';
+  document.getElementById('pasteModal').classList.add('open');
+  setTimeout(() => document.getElementById('pasteTextarea').focus(), 20);
+}
+
+function closePasteModal() {
+  document.getElementById('pasteModal').classList.remove('open');
+}
+
+function applyPaste(overwrite) {
+  const raw = document.getElementById('pasteTextarea').value.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+  if (!raw) return closePasteModal();
+  const lines = raw.split('\n').map(l => l.split('\t'));
+  const hasHeader = document.getElementById('pasteHasHeader').checked;
+
+  pushHistory();
+  const t = getCurTableObj();
+
+  let dataLines = lines;
+  if (hasHeader && lines.length >= 1) {
+    const hdrs = lines[0];
+    dataLines = lines.slice(1);
+    const used = new Set();
+    t.columns = hdrs.map((h, i) => {
+      let name = sanitizeIdent(h, `COL_${i + 1}`);
+      while (used.has(name)) name += '_';
+      used.add(name);
+      // 데이터 샘플로 타입 자동 추정
+      const samples = dataLines.map(r => (r[i] ?? '').trim()).filter(Boolean);
+      let guess = 'string';
+      if (samples.length && samples.every(s => /^-?\d+$/.test(s))) guess = 'int';
+      else if (samples.length && samples.every(s => ['true','false'].includes(s.toLowerCase()))) guess = 'bool';
+      return { name, type: guess };
+    });
+    t.keyCol = t.columns[0].name;
+    selectedColIdx = -1;
+  }
+
+  const parsedRows = dataLines.map(cols =>
+    t.columns.map((c, idx) => coerceValue(cols[idx] ?? defaultValForType(c.type), c.type))
+  );
+
+  if (overwrite) t.rows = parsedRows;
+  else t.rows.push(...parsedRows);
+
+  closePasteModal();
+  renderAll();
+  showToast(`${parsedRows.length}개 행을 불러왔습니다!`);
+}
+
+// =========================================================
+// 파일 열기 / 저장 (File System Access API + 폴백)
+// =========================================================
+async function openJsonFile() {
+  if (window.showOpenFilePicker) {
+    try {
+      const [handle] = await window.showOpenFilePicker({
+        types: [{ description: 'JSON DataSet', accept: { 'application/json': ['.json'] } }],
+        multiple: false
+      });
+      const file = await handle.getFile();
+      const text = await file.text();
+      loadJsonText(text, handle, file.name);
+      return;
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+    }
+  }
+  document.getElementById('fallbackFileInput').click();
+}
+
+function handleFallbackOpen(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => loadJsonText(reader.result, null, file.name);
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function loadJsonText(text, handle, fileName) {
+  try {
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed.tables !== 'object' || !Object.keys(parsed.tables).length) {
+      return alert('SC-DataSet 형식(tables 객체 포함)의 JSON이 아닙니다.');
+    }
+    state = parsed;
+    curTable = Object.keys(state.tables)[0];
+    selectedColIdx = -1;
+    fileHandle = handle;
+    linkedFileName = fileName || 'game_data.json';
+    undoStack = []; redoStack = [];
+    isDirty = false;
+    renderAll();
+    showToast(`'${linkedFileName}' 불러오기 완료!`);
+  } catch (err) {
+    alert('JSON 파싱 오류: ' + err.message);
+  }
+}
+
+async function saveJsonFile(saveAs = false) {
+  const jsonStr = JSON.stringify(state, null, 2);
+
+  // 1) 이미 연결된 파일 핸들이 있고 다른 이름 저장이 아니면 즉시 덮어쓰기!
+  if (!saveAs && fileHandle) {
+    try {
+      const writable = await fileHandle.createWritable();
+      await writable.write(jsonStr);
+      await writable.close();
+      isDirty = false;
+      updateFileBadge();
+      showToast(`'${linkedFileName}' 덮어쓰기 저장 완료!`);
+      return;
+    } catch (err) {
+      // 권한 만료 등으로 실패하면 아래 SavePicker로 폴백
+    }
+  }
+
+  // 2) File System Access API로 저장 위치 지정 (이후 Ctrl+S 즉시 덮어쓰기 가능)
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: linkedFileName || 'game_data.json',
+        types: [{ description: 'JSON DataSet', accept: { 'application/json': ['.json'] } }]
+      });
+      const writable = await handle.createWritable();
+      await writable.write(jsonStr);
+      await writable.close();
+      fileHandle = handle;
+      linkedFileName = handle.name;
+      isDirty = false;
+      updateFileBadge();
+      showToast(`'${linkedFileName}' 저장 완료! (이제 Ctrl+S로 바로 덮어쓰기 됩니다)`);
+      return;
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+    }
+  }
+
+  // 3) 미지원 브라우저 폴백: 일반 다운로드
+  const blob = new Blob([jsonStr], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = linkedFileName || 'game_data.json';
+  a.click();
+  isDirty = false;
+  updateFileBadge();
+  showToast('game_data.json 다운로드 완료!');
+}
+
+function exportCurrentCsv() {
+  const t = getCurTableObj();
+  const esc = v => {
+    const s = String(v ?? '');
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const lines = [
+    t.columns.map(c => esc(c.name)).join(','),
+    ...t.rows.map(r => r.map(esc).join(','))
+  ];
+  const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${curTable}.csv`;
+  a.click();
+  showToast(`${curTable}.csv 내보내기 완료!`);
+}
+
+// =========================================================
+// epScript 사용 예시 자동 생성
+// =========================================================
+function renderEpsPreview() {
+  const t = getCurTableObj();
+  const sampleRow = t.rows[0];
+  const keyIdx = Math.max(0, t.columns.findIndex(c => c.name === t.keyCol));
+  const sampleKey = sampleRow ? String(sampleRow[keyIdx] ?? '항목1') : '항목1';
+
+  const unitCol  = t.columns.find(c => c.type === 'unit');
+  const locCol   = t.columns.find(c => c.type === 'location');
+  const colorCol = t.columns.find(c => c.type === 'color');
+  const strCol   = t.columns.find(c => c.type === 'string');
+  const intCol   = t.columns.find(c => c.type === 'int');
+  const boolCol  = t.columns.find(c => c.type === 'bool');
+
+  const lines = [];
+  lines.push(`import dataLoader as db;`);
+  lines.push(``);
+  lines.push(`// [${curTable}] 테이블 (총 ${t.rows.length}행 / 키 컬럼: ${t.keyCol})`);
+  lines.push(`function test_${curTable}(idx, cp) {`);
+  lines.push(`    // 1) 컴파일 타임 이름으로 바로 조회 (트리거 부하 0)`);
+  lines.push(`    const fixedIdx = db.${curTable}.IDX["${escapeEps(sampleKey)}"];`);
+  if (intCol) {
+    lines.push(`    const fixedVal = db.${curTable}.ROW["${escapeEps(sampleKey)}"].${intCol.name};`);
+  }
+  lines.push(``);
+  lines.push(`    // 2) 런타임 인덱스(idx)로 EUDArray 조회`);
+  if (unitCol) {
+    lines.push(`    const unitId = db.${curTable}.${unitCol.name}[idx]; // EncodeUnit 완료된 유닛 ID`);
+    if (intCol) {
+      lines.push(`    TrgUnit(unitId).maxHp = db.${curTable}.${intCol.name}[idx] * 256;`);
+    }
+    const locExpr = locCol ? `db.${curTable}.${locCol.name}[idx]` : `"Location 1"`;
+    lines.push(`    CreateUnit(1, unitId, ${locExpr}, cp);`);
+  }
+  if (colorCol && strCol) {
+    lines.push(`    // color 컬럼은 색상 Db, string 컬럼은 문자열 Db -> ptr2s()로 바로 출력`);
+    lines.push(`    println(ptr2s(db.${curTable}.${colorCol.name}[idx]), ptr2s(db.${curTable}.${strCol.name}[idx]));`);
+  } else if (strCol) {
+    lines.push(`    println(ptr2s(db.${curTable}.${strCol.name}[idx]));`);
+  }
+  if (boolCol) {
+    lines.push(`    if (db.${curTable}.${boolCol.name}[idx] != 0) { /* ${boolCol.name} == true 처리 */ }`);
+  }
+  lines.push(`}`);
+
+  document.getElementById('epsPreview').textContent = lines.join('\n');
+}
+
+function copyEpsCode() {
+  navigator.clipboard.writeText(document.getElementById('epsPreview').textContent)
+    .then(() => showToast('epScript 예시 코드 복사 완료!'));
+}
+
+function toggleEpsPanel() {
+  epsCollapsed = !epsCollapsed;
+  document.getElementById('epsPanel').classList.toggle('collapsed', epsCollapsed);
+  document.getElementById('btnToggleEps').textContent = epsCollapsed ? '펼치기' : '접기';
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+function escapeEps(s)  { return String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"'); }
+
+renderAll();
+</script>
+</body>
+</html>

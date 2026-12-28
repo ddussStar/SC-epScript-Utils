@@ -1,0 +1,336 @@
+import MouseUI as ui;
+
+// ===================================================
+//  UIInputBox.eps (MouseUI 선택 확장 모듈 - 채팅 기반 입력창)
+//  - INPUT_NUM  : 숫자 전용 입력 (최대 32비트 정수, 쉼표 무시)
+//  - INPUT_TEXT : 한글/영문 자유 텍스트 입력 (최대 32바이트, UTF-8 안전 절단)
+// ===================================================
+// [필수 1] EUD Editor 3 -> ChatEvent 설정 켜기 (기본 주소 사용)
+//   addr: 58D900 / ptrAddr: 58D904 / patternAddr: 58D908 / lenAddr: 58D90C
+// [필수 2] MSQC 추가 설정 1줄
+//   ibSendPkt.AtLeast(1); val, ibSendPkt : ibRecvPkt
+
+const INPUT_NUM  = 0;
+const INPUT_TEXT = 1;
+
+const CHAT_PTR_ADDR = 0x58D904; // ChatEvent ptrAddr
+const CHAT_LEN_ADDR = 0x58D90C; // ChatEvent lenAddr
+
+const MAX_BOXES      = 16; // boxIdx: 0 ~ 15
+const MAX_TEXT_BYTES = 32; // 자유 텍스트 최대 바이트 (한글 약 10자)
+const TEXT_DW_STRIDE = 9;  // 플레이어당 9 dword (36바이트, 끝 널문자 보장)
+
+// MSQC 1바이트 안전 프로토콜: pkt = cmd * 256 + byte (256 ~ 767)
+const CMD_DATA_MID = 1; // 256 ~ 511 : 중간 바이트
+const CMD_DATA_END = 2; // 512 ~ 767 : 마지막 바이트 (입력 완료)
+
+// MSQC 송신/수신 변수 (전역 1쌍 공유)
+var ibSendPkt = 0;
+const ibRecvPkt = PVariable();
+
+// 포커스 및 동기화 수신 버퍼 (공유)
+const focusedBoxId = PVariable();
+const focusedMode  = PVariable();
+const focusedMax   = PVariable();
+const submitBoxId  = PVariable();
+const recvLen      = PVariable();
+const recvMul      = PVariable();
+const recvNum      = PVariable();
+const recvTextBuf  = EUDArray(8 * TEXT_DW_STRIDE);
+
+// InputBox 인스턴스별 데이터 풀 (전역 할당)
+const _boxNumVals  = EUDArray(MAX_BOXES * 8);
+const _boxTextBuf  = EUDArray(MAX_BOXES * 8 * TEXT_DW_STRIDE);
+
+// 로컬 송신 상태 변수 (비공유)
+var sendState      = 0;
+var sendByteIdx    = 0;
+var sendTotalBytes = 0;
+const localSendBuf = EUDArray(TEXT_DW_STRIDE);
+
+// [onPluginStart에서 1회 호출]
+function init() {
+    EUDRegisterObjectToNamespace("ibSendPkt", ibSendPkt);
+    EUDRegisterObjectToNamespace("ibRecvPkt", ibRecvPkt);
+}
+
+// 특정 플레이어의 포커스 강제 해제 (페이지 전환 시 호출 권장)
+function clearFocus(cp) {
+    if (focusedBoxId[cp] != 0) {
+        focusedBoxId[cp] = 0;
+        recvLen[cp]      = 0;
+        ui.textUpdate[cp] = 1;
+    }
+}
+
+// [내부] ChatEvent ptrAddr(0x58D904) 기반 로컬 채팅 감지
+function _pollLocalChat() {
+    const localP = getuserplayerid();
+    if (localP >= 8) return;
+    if (focusedBoxId[localP] == 0) return;
+
+    const chatPtr = dwread_epd(EPD(CHAT_PTR_ADDR));
+    if (chatPtr < 0x58A364) return;
+    if (bread(chatPtr) == 0) return;
+
+    const mode = focusedMode[localP];
+    const maxV = focusedMax[localP];
+
+    if (mode == INPUT_NUM) {
+        var val = 0;
+        var hasDigit = 0;
+        for (var i = 0; i < 16; i++) {
+            const ch = bread(chatPtr + i);
+            if (ch == 0) break;
+            if (ch >= 0x30 && ch <= 0x39) {
+                val = val * 10 + (ch - 0x30);
+                hasDigit = 1;
+                if (maxV > 0 && val > maxV) {
+                    val = maxV;
+                    break;
+                }
+            } else if (ch != 0x2C && ch != 0x20) {
+                break;
+            }
+        }
+        if (hasDigit == 0) return;
+
+        localSendBuf[0] = 0;
+        var cnt = 0;
+        if (val == 0) {
+            bwrite_epd(EPD(localSendBuf), 0, 0);
+            cnt = 1;
+        } else {
+            var tmp = val;
+            for (var bi = 0; bi < 4; bi++) {
+                if (tmp == 0) break;
+                const q, r = div(tmp, 256);
+                bwrite_epd(EPD(localSendBuf), bi, r);
+                tmp = q;
+                cnt += 1;
+            }
+        }
+        sendTotalBytes = cnt;
+    } else {
+        var limit = maxV;
+        if (limit == 0 || limit > MAX_TEXT_BYTES) limit = MAX_TEXT_BYTES;
+
+        var len = 0;
+        for (var j = 0; j < limit; j++) {
+            if (bread(chatPtr + j) == 0) break;
+            len += 1;
+        }
+        // UTF-8 한글 깨짐 방지
+        if (len == limit) {
+            const nextB = bread(chatPtr + len);
+            if ((nextB & 0xC0) == 0x80) {
+                while (len > 0) {
+                    len -= 1;
+                    if ((bread(chatPtr + len) & 0xC0) != 0x80) break;
+                }
+            }
+        }
+        if (len == 0) return;
+
+        for (var z = 0; z < TEXT_DW_STRIDE; z++) {
+            localSendBuf[z] = 0;
+        }
+        for (var m = 0; m < len; m++) {
+            const mq, mr = div(m, 4);
+            bwrite_epd(EPD(localSendBuf) + mq, mr, bread(chatPtr + m));
+        }
+        sendTotalBytes = len;
+    }
+
+    sendByteIdx = 0;
+    const b0 = bread_epd(EPD(localSendBuf), 0);
+    if (sendTotalBytes == 1) {
+        ibSendPkt = CMD_DATA_END * 256 + b0;
+        sendState = 1;
+    } else {
+        ibSendPkt = CMD_DATA_MID * 256 + b0;
+        sendState = 2;
+    }
+}
+
+// [beforeTriggerExec에서 ui.update() 바로 아래에 1회 호출]
+function update() {
+    if (sendState == 1) {
+        ibSendPkt = 0;
+        sendState = 0;
+    } else if (sendState == 2) {
+        ibSendPkt = 0;
+        sendState = 3;
+    } else if (sendState == 3) {
+        sendByteIdx += 1;
+        const q, r = div(sendByteIdx, 4);
+        const b = bread_epd(EPD(localSendBuf) + q, r);
+        if (sendByteIdx + 1 >= sendTotalBytes) {
+            ibSendPkt = CMD_DATA_END * 256 + b;
+            sendState = 1;
+        } else {
+            ibSendPkt = CMD_DATA_MID * 256 + b;
+            sendState = 2;
+        }
+    } else {
+        _pollLocalChat();
+    }
+
+    foreach(cp : EUDLoopPlayer("Human")) {
+        submitBoxId[cp] = 0;
+
+        const pkt = ibRecvPkt[cp];
+        if (pkt >= 256 && pkt < 768) {
+            ibRecvPkt[cp] = 0;
+            const flag, data8 = div(pkt, 256);
+
+            if (focusedBoxId[cp] > 0) {
+                if (focusedMode[cp] == INPUT_NUM) {
+                    if (recvLen[cp] == 0) {
+                        recvNum[cp] = 0;
+                        recvMul[cp] = 1;
+                    }
+                    recvNum[cp] += data8 * recvMul[cp];
+                    recvMul[cp] *= 256;
+                    recvLen[cp] += 1;
+                } else {
+                    const idx = recvLen[cp];
+                    if (idx < MAX_TEXT_BYTES) {
+                        const q, r = div(idx, 4);
+                        bwrite_epd(EPD(recvTextBuf) + cp * TEXT_DW_STRIDE + q, r, data8);
+                        recvLen[cp] = idx + 1;
+                    }
+                }
+
+                if (flag == CMD_DATA_END) {
+                    if (focusedMode[cp] == INPUT_TEXT) {
+                        const nq, nr = div(recvLen[cp], 4);
+                        bwrite_epd(EPD(recvTextBuf) + cp * TEXT_DW_STRIDE + nq, nr, 0);
+                    }
+                    submitBoxId[cp]   = focusedBoxId[cp];
+                    focusedBoxId[cp]  = 0;
+                    recvLen[cp]       = 0;
+                    ui.textUpdate[cp] = 1;
+                }
+            }
+        }
+    }
+}
+
+object UIInputBox {
+    var id;
+    var baseSlot;
+    var line, x1, x2, align;
+    var mode;
+    var maxVal;
+    var normalColor, hoverColor, focusColor;
+    var hovered;
+
+    function constructor(boxIdx, line, x1, x2, align, mode, maxVal) {
+        this.id          = boxIdx + 1;
+        this.baseSlot    = boxIdx * 8;
+        this.line        = line;
+        this.x1          = x1;
+        this.x2          = x2;
+        this.align       = align;
+        this.mode        = mode;
+        this.maxVal      = maxVal;
+        this.normalColor = ui.COL_WHITE;
+        this.hoverColor  = ui.COL_YELLOW;
+        this.focusColor  = ui.COL_CYAN;
+        this.hovered     = 0;
+    }
+
+    function setColor(normalCol, hoverCol, focusCol) {
+        this.normalColor = normalCol;
+        this.hoverColor  = hoverCol;
+        this.focusColor  = focusCol;
+    }
+
+    function updateHover(cp) {
+        const mx = ui._adjustX(ui.mouseX, ui.screenSizeX, this.align);
+        const curLine = ui.getMouseLine(ui.mouseY);
+
+        if (curLine == this.line && this.x1 <= mx && mx <= this.x2) {
+            if (this.hovered == 0) {
+                this.hovered = 1;
+                ui._playSound(ui.SND_HOVER);
+                ui.textUpdate[cp] = 1;
+            }
+        } else {
+            if (this.hovered == 1) {
+                this.hovered = 0;
+                ui.textUpdate[cp] = 1;
+            }
+        }
+    }
+
+    function handleClick(cp) {
+        if (ui.mouseClick[cp] == 1) {
+            const mx = ui._adjustX(ui.mouseUserX[cp], ui.screenUserX[cp], this.align);
+            const curLine = ui.getMouseLine(ui.mouseUserY[cp]);
+
+            if (curLine == this.line && this.x1 <= mx && mx <= this.x2) {
+                ui._playSound(ui.SND_CLICK);
+                recvLen[cp] = 0;
+                if (focusedBoxId[cp] == this.id) {
+                    focusedBoxId[cp] = 0;
+                } else {
+                    focusedBoxId[cp] = this.id;
+                    focusedMode[cp]  = this.mode;
+                    focusedMax[cp]   = this.maxVal;
+                }
+                ui.textUpdate[cp] = 1;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function isFocused(cp) {
+        if (focusedBoxId[cp] == this.id) return true;
+        return false;
+    }
+
+    function isSubmitted(cp) {
+        if (submitBoxId[cp] == this.id) {
+            const slot = this.baseSlot + cp;
+            if (this.mode == INPUT_NUM) {
+                _boxNumVals[slot] = recvNum[cp];
+            } else {
+                const srcBase = cp * TEXT_DW_STRIDE;
+                const dstBase = slot * TEXT_DW_STRIDE;
+                for (var i = 0; i < TEXT_DW_STRIDE; i++) {
+                    _boxTextBuf[dstBase + i] = recvTextBuf[srcBase + i];
+                }
+            }
+            submitBoxId[cp]   = 0;
+            ui.textUpdate[cp] = 1;
+            return true;
+        }
+        return false;
+    }
+
+    function getNum(cp) { return _boxNumVals[this.baseSlot + cp]; }
+    function setNum(cp, val) {
+        _boxNumVals[this.baseSlot + cp] = val;
+        ui.textUpdate[cp] = 1;
+    }
+
+    // 출력 시 epd2s(box.getTextEpd(cp))로 감싸서 사용
+    function getTextEpd(cp) {
+        return EPD(_boxTextBuf) + (this.baseSlot + cp) * TEXT_DW_STRIDE;
+    }
+
+    function clearText(cp) {
+        _boxTextBuf[(this.baseSlot + cp) * TEXT_DW_STRIDE] = 0;
+        ui.textUpdate[cp] = 1;
+    }
+
+    // 출력 시 ptr2s(box.color(cp))로 감싸서 사용
+    function color(cp) {
+        if (focusedBoxId[cp] == this.id) return this.focusColor;
+        if (this.hovered == 1)           return this.hoverColor;
+        return this.normalColor;
+    }
+};

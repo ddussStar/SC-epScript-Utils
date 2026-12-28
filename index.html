@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SC-epScript-Utils — 스타크래프트 EUD 웹 에디터 허브</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    background: #12151c; color: #e2e8f0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 32px 20px;
+  }
+  .container { width: 100%; max-width: 780px; }
+  header { text-align: center; margin-bottom: 32px; }
+  header h1 {
+    margin: 0 0 8px; font-size: 26px; color: #63b3ed; letter-spacing: 0.4px;
+  }
+  header p { margin: 0; font-size: 13px; color: #a0aec0; }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    display: flex; flex-direction: column; gap: 10px;
+    background: #1a1f2c; border: 1px solid #2d3748; border-radius: 10px;
+    padding: 22px; text-decoration: none; color: inherit;
+    transition: transform 0.14s, border-color 0.14s, background 0.14s;
+  }
+  .card:hover {
+    transform: translateY(-3px); border-color: #63b3ed; background: #202738;
+  }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card-title { font-size: 18px; font-weight: bold; color: #fff; }
+  .badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 4px;
+    background: #2a4365; color: #90cdf4; font-weight: bold;
+  }
+  .badge.green { background: #22543d; color: #9ae6b4; }
+  .card-desc { font-size: 13px; color: #cbd5e0; line-height: 1.55; margin: 0; }
+  .card-meta {
+    margin-top: auto; padding-top: 10px; border-top: 1px solid #2d3748;
+    font-size: 11px; color: #718096; font-family: Consolas, monospace;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .go { color: #63b3ed; font-weight: bold; font-family: 'Malgun Gothic', sans-serif; }
+  footer {
+    margin-top: 28px; text-align: center; font-size: 12px; color: #718096;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>SC-epScript-Utils</h1>
+      <p>StarCraft: Remastered EUD / epScript 전용 웹 에디터 모음</p>
+    </header>
+
+    <main class="grid">
+      <!-- 1. MouseUI 웹 에디터 -->
+      <a class="card" href="./mouse-ui/index.html">
+        <div class="card-top">
+          <span class="card-title">🖱️ SC-MouseUI 에디터</span>
+          <span class="badge">TEXT UI</span>
+        </div>
+        <p class="card-desc">
+          채팅창 텍스트 버튼·토글·동적 변수를 시각적으로 배치하고, 히트박스 좌표(x1~x2)와 epScript 코드를 자동 생성합니다.
+        </p>
+        <div class="card-meta">
+          <span>ui_layout.json → uiLoader.py</span>
+          <span class="go">열기 →</span>
+        </div>
+      </a>
+
+      <!-- 2. DataSet 웹 에디터 -->
+      <a class="card" href="./dataset/index.html">
+        <div class="card-top">
+          <span class="card-title">📊 SC-DataSet 에디터</span>
+          <span class="badge green">DATA TABLE</span>
+        </div>
+        <p class="card-desc">
+          유닛·아이템·스테이지 데이터를 엑셀 없이 표로 관리하고, Ctrl+S 덮어쓰기와 스타 전용 타입(unit/color/location) 변환을 지원합니다.
+        </p>
+        <div class="card-meta">
+          <span>game_data.json → dataLoader.py</span>
+          <span class="go">열기 →</span>
+        </div>
+      </a>
+
+      <!-- 나중에 툴이 늘어나면 위 <a class="card">...</a> 블록을 그대로 복사해서 추가하세요 -->
+    </main>
+
+    <footer>
+      Chrome / Edge에서 열면 File System Access API로 JSON 즉시 덮어쓰기(Ctrl+S)를 사용할 수 있습니다.
+    </footer>
+  </div>
+</body>
+</html>
