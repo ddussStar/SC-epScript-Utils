@@ -471,6 +471,7 @@ function measureSCTextWidth(str) {
     if (ch === ' ') w += 4;
     else if (ch === ' ') w += 9.5;
     else if (code >= 0xAC00 && code <= 0xD7A3) w += 9.5; // 한글
+    else if (ch === '▲' || ch === '▼') w += 13;         // 삼각형 기호 (실측 20~21px 대응)
     else if (code >= 0x2500 && code <= 0x25FF) w += 10;  // ■, □, ━ 등 도형/선 기호
     else if (code >= 0x3000 && code <= 0x9FFF) w += 9.5; // 전각/한자
     else if ('ilI1|!.,:;'.includes(ch)) w += 3.5;
