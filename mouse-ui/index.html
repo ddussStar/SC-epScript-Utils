@@ -468,17 +468,21 @@ function measureSCTextWidth(str) {
   for (const ch of str) {
     const code = ch.charCodeAt(0);
     if (code >= 0x01 && code <= 0x1F) continue;
-    if (ch === ' ') w += 4;
-    else if (ch === ' ') w += 9.5;
+    if (ch === ' ') w += 4.5;                            // 일반 공백
+    else if (code === 0x3000) w += 9.5;                  // 전각 공백 (복붙 깨짐 방지)
     else if (code >= 0xAC00 && code <= 0xD7A3) w += 9.5; // 한글
-    else if (ch === '▲' || ch === '▼') w += 13;         // 삼각형 기호 (실측 20~21px 대응)
+    else if (ch === '▲' || ch === '▼') w += 11;          // 삼각형 기호 (괄호 증가분 보정 -> [▲] 21px 유지)
     else if (code >= 0x2500 && code <= 0x25FF) w += 10;  // ■, □, ━ 등 도형/선 기호
     else if (code >= 0x3000 && code <= 0x9FFF) w += 9.5; // 전각/한자
-    else if ('ilI1|!.,:;'.includes(ch)) w += 3.5;
-    else if ('[]()'.includes(ch)) w += 3.5;
-    else if ('MW@#%'.includes(ch)) w += 8.5;
-    else if (ch >= 'A' && ch <= 'Z') w += 7;             // 영문 대문자
-    else w += 5.5;                                       // 영문 소문자/숫자
+    else if (ch === '1') w += 4.5;                       // 숫자 1 (좁은 폭)
+    else if (ch >= '0' && ch <= '9') w += 8.0;           // 숫자 0, 2~9 (넓은 폭)
+    else if ('[]()'.includes(ch)) w += 5.0;              // 괄호 (좌우 여백 포함)
+    else if ('ilI|!.,:;'.includes(ch)) w += 4.0;         // 좁은 기호/영문 ('1' 분리)
+    else if ('MW@#'.includes(ch)) w += 8.5;              // 넓은 대문자/기호
+    else if (ch === '%') w += 6.5;                       // 퍼센트
+    else if ('LTFJ'.includes(ch)) w += 4.5;              // 좁은 대문자
+    else if (ch >= 'A' && ch <= 'Z') w += 6.2;           // 일반 영문 대문자
+    else w += 5.5;                                       // 영문 소문자/기타
   }
   return Math.round(w * (state.widthScale || 1.0));
 }
